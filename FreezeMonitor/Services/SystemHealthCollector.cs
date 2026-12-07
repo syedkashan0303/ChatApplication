@@ -50,7 +50,8 @@ public sealed class SystemHealthCollector
             minimumIo,
             maximumWorker - availableWorker,
             maximumIo - availableIo,
-            process.Threads.Count);
+            process.Threads.Count,
+            ThreadPool.PendingWorkItemCount);
         var signalR = _signalRHealthService.GetSnapshot();
         var requests = _requestStatisticsService.GetStatistics(
             TimeSpan.FromSeconds(Math.Max(1, options.LongRequestThresholdSeconds)),

@@ -16,6 +16,9 @@ public static class ServiceCollectionExtensions
             .Validate(options => options.RingBufferSize is >= 1 and <= 10_000, "RingBufferSize must be between 1 and 10000.")
             .Validate(options => options.LongRequestThresholdSeconds >= 1, "LongRequestThresholdSeconds must be at least 1.")
             .Validate(options => options.MaxLongRequests is >= 1 and <= 1_000, "MaxLongRequests must be between 1 and 1000.")
+            .Validate(options => options.AlertCooldownMinutes >= 1, "AlertCooldownMinutes must be at least 1.")
+            .Validate(options => options.WarningAlertPersistenceSeconds >= 0, "WarningAlertPersistenceSeconds cannot be negative.")
+            .Validate(options => options.CriticalAlertPersistenceSeconds >= 0, "CriticalAlertPersistenceSeconds cannot be negative.")
             .Validate(options => !string.IsNullOrWhiteSpace(options.IncidentFolder), "IncidentFolder is required.")
             .ValidateOnStart();
 

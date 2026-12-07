@@ -20,67 +20,139 @@ public sealed class EmailNotificationService
         _logger = loggerFactory.CreateLogger("FreezeMonitor");
     }
 
-    public async Task SendIncidentEmailAsync(IncidentReport incidentReport, CancellationToken cancellationToken = default)
+    public async Task SendHealthAlertEmailAsync(
+        string subject,
+        string title,
+        string detail,
+        HealthSnapshot snapshot,
+        CancellationToken cancellationToken = default)
     {
         var smtpOptions = _options.CurrentValue.SMTP;
-        if (!smtpOptions.Enabled)
+        if (!TryBuildMailMessage(smtpOptions, subject, BuildHealthAlertHtml(title, detail, snapshot), out var mailMessage))
         {
-            _logger.LogInformation("SMTP email notifications are disabled.");
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(smtpOptions.Host) || smtpOptions.ToEmails == null || !smtpOptions.ToEmails.Any(e => !string.IsNullOrWhiteSpace(e)))
+        using (mailMessage)
+        using (var client = CreateSmtpClient(smtpOptions))
         {
-            _logger.LogWarning("SMTP Host or ToEmails recipient list is not properly configured. Email skipped.");
+            try
+            {
+                await client.SendMailAsync(mailMessage, cancellationToken);
+                _logger.LogWarning("Health alert email sent: {Subject}", subject);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "Failed to send health alert email: {Subject}", subject);
+            }
+        }
+    }
+
+    public async Task SendIncidentEmailAsync(IncidentReport incidentReport, CancellationToken cancellationToken = default)
+    {
+        var smtpOptions = _options.CurrentValue.SMTP;
+        if (!TryBuildMailMessage(
+                smtpOptions,
+                $"[FREEZE MONITOR ALERT] Incident {incidentReport.IncidentId} - {incidentReport.MachineName} ({incidentReport.StatusLevel})",
+                BuildHtmlBody(incidentReport),
+                out var mailMessage))
+        {
             return;
         }
 
         try
         {
-            using var mailMessage = new MailMessage();
-            mailMessage.From = new MailAddress(
-                string.IsNullOrWhiteSpace(smtpOptions.FromEmail) ? "freezemonitor@local" : smtpOptions.FromEmail,
-                string.IsNullOrWhiteSpace(smtpOptions.FromName) ? "Freeze Monitor" : smtpOptions.FromName);
-
-            foreach (var recipient in smtpOptions.ToEmails.Where(e => !string.IsNullOrWhiteSpace(e)))
+            using (mailMessage)
             {
-                mailMessage.To.Add(recipient.Trim());
+                var summaryPath = Path.Combine(incidentReport.DirectoryPath, "Summary.json");
+                if (File.Exists(summaryPath))
+                {
+                    mailMessage.Attachments.Add(new Attachment(summaryPath, "application/json"));
+                }
+
+                using var client = CreateSmtpClient(smtpOptions);
+                await client.SendMailAsync(mailMessage, cancellationToken);
+                _logger.LogInformation("Incident notification email successfully sent for Incident ID {IncidentId}", incidentReport.IncidentId);
             }
-
-            mailMessage.Subject = $"[FREEZE MONITOR ALERT] Incident {incidentReport.IncidentId} - {incidentReport.MachineName} ({incidentReport.StatusLevel})";
-            mailMessage.IsBodyHtml = true;
-            mailMessage.Body = BuildHtmlBody(incidentReport);
-
-            // Attach Summary.json if summary file exists in incident directory
-            var summaryPath = Path.Combine(incidentReport.DirectoryPath, "Summary.json");
-            Attachment? attachment = null;
-            if (File.Exists(summaryPath))
-            {
-                attachment = new Attachment(summaryPath, "application/json");
-                mailMessage.Attachments.Add(attachment);
-            }
-
-            using var client = new SmtpClient(smtpOptions.Host, smtpOptions.Port > 0 ? smtpOptions.Port : 587)
-            {
-                EnableSsl = smtpOptions.UseSSL,
-                DeliveryMethod = SmtpDeliveryMethod.Network,
-                UseDefaultCredentials = false
-            };
-
-            if (!string.IsNullOrWhiteSpace(smtpOptions.Username))
-            {
-                client.Credentials = new NetworkCredential(smtpOptions.Username, smtpOptions.Password ?? string.Empty);
-            }
-
-            await client.SendMailAsync(mailMessage, cancellationToken);
-            _logger.LogInformation("Incident notification email successfully sent for Incident ID {IncidentId}", incidentReport.IncidentId);
-
-            attachment?.Dispose();
         }
         catch (Exception exception)
         {
             _logger.LogError(exception, "Failed to send incident email notification for Incident ID {IncidentId}", incidentReport.IncidentId);
         }
+    }
+
+    private bool TryBuildMailMessage(SmtpOptions smtpOptions, string subject, string htmlBody, out MailMessage mailMessage)
+    {
+        mailMessage = new MailMessage();
+        if (!smtpOptions.Enabled)
+        {
+            _logger.LogInformation("SMTP email notifications are disabled.");
+            mailMessage.Dispose();
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(smtpOptions.Host) || smtpOptions.ToEmails == null || !smtpOptions.ToEmails.Any(e => !string.IsNullOrWhiteSpace(e)))
+        {
+            _logger.LogWarning("SMTP host or recipient list is not configured. Email skipped.");
+            mailMessage.Dispose();
+            return false;
+        }
+
+        try
+        {
+            mailMessage.From = new MailAddress(
+                string.IsNullOrWhiteSpace(smtpOptions.FromEmail) ? smtpOptions.Username : smtpOptions.FromEmail,
+                string.IsNullOrWhiteSpace(smtpOptions.FromName) ? "Freeze Monitor" : smtpOptions.FromName);
+            foreach (var recipient in smtpOptions.ToEmails.Where(e => !string.IsNullOrWhiteSpace(e)))
+            {
+                mailMessage.To.Add(recipient.Trim());
+            }
+            mailMessage.Subject = subject;
+            mailMessage.IsBodyHtml = true;
+            mailMessage.Body = htmlBody;
+            return true;
+        }
+        catch (Exception exception)
+        {
+            mailMessage.Dispose();
+            _logger.LogError(exception, "Could not prepare SMTP notification email.");
+            return false;
+        }
+    }
+
+    private static SmtpClient CreateSmtpClient(SmtpOptions smtpOptions)
+    {
+        var client = new SmtpClient(smtpOptions.Host, smtpOptions.Port > 0 ? smtpOptions.Port : 587)
+        {
+            EnableSsl = smtpOptions.UseSSL,
+            DeliveryMethod = SmtpDeliveryMethod.Network,
+            UseDefaultCredentials = false
+        };
+        if (!string.IsNullOrWhiteSpace(smtpOptions.Username))
+        {
+            client.Credentials = new NetworkCredential(smtpOptions.Username, smtpOptions.Password ?? string.Empty);
+        }
+        return client;
+    }
+
+    private static string BuildHealthAlertHtml(string title, string detail, HealthSnapshot snapshot)
+    {
+        var tp = snapshot.ThreadPool;
+        var sql = snapshot.Sql;
+        static string E(string value) => System.Net.WebUtility.HtmlEncode(value);
+        return $@"<!doctype html><html><body style='font-family:Arial,sans-serif;color:#172033'>
+<h2>Server health alert: {E(title)}</h2><p>{E(detail)}</p>
+<table cellpadding='7' cellspacing='0' border='1' style='border-collapse:collapse;border-color:#ccd3df'>
+<tr><th align='left'>Time (UTC)</th><td>{snapshot.TimestampUtc:yyyy-MM-dd HH:mm:ss}</td></tr>
+<tr><th align='left'>Machine / process</th><td>{E(snapshot.MachineName)} / {snapshot.ProcessId}</td></tr>
+<tr><th align='left'>CPU</th><td>{snapshot.CpuUsagePercent:F1}%</td></tr>
+<tr><th align='left'>Memory</th><td>{snapshot.WorkingSetBytes / (1024 * 1024)} MB working set; {snapshot.ManagedMemoryBytes / (1024 * 1024)} MB managed</td></tr>
+<tr><th align='left'>Thread pool</th><td>{tp.AvailableWorkerThreads} workers free; {tp.PendingWorkItems} queued; {tp.ThreadCount} process threads</td></tr>
+<tr><th align='left'>Requests</th><td>{snapshot.PendingRequests} pending; {snapshot.LongRunningRequests} long-running</td></tr>
+<tr><th align='left'>Database</th><td>{(sql.IsHealthy ? "Healthy" : "FAILED")}; {sql.TotalTimeMilliseconds:F0} ms; {E(sql.ErrorMessage ?? "")}</td></tr>
+<tr><th align='left'>SignalR</th><td>{snapshot.ActiveSignalRConnections} active connections; {snapshot.ConnectedUsers} users</td></tr>
+<tr><th align='left'>Last error</th><td>{E(snapshot.LastError ?? "None")}</td></tr>
+</table><p style='color:#667085;font-size:12px'>Automatic alert from Freeze Monitor. Review the Diagnostics dashboard for details.</p></body></html>";
     }
 
     private static string BuildHtmlBody(IncidentReport incident)

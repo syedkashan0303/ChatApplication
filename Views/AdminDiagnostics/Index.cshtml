@@ -261,6 +261,13 @@
 
     .scroll-box { max-height: 340px; overflow: auto; }
     .access-denied { background: #7f1d1d; color: #fecaca; padding: 14px; border-radius: 8px; display: none; margin-bottom: 16px; }
+    .server-health-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .server-health-item { background: #1e2430; border: 1px solid #2d3748; border-radius: 8px; padding: 12px 14px; }
+    .server-health-item strong { display: block; color: #94a3b8; font-size: .73rem; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 5px; }
+    .server-health-item span { color: #f1f5f9; font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; }
+    .email-status { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; background: #1e3a5f; color: #bfdbfe; }
+    .email-status.ready { background: #052e22; color: #a7f3d0; }
+    .email-status.missing { background: #451a03; color: #fde68a; }
 </style>
 
 <div class="diag-dashboard">
@@ -280,6 +287,32 @@
 
     <div class="access-denied" id="accessDenied">
         Access denied. This page and its data are only available to users in the <b>Manager</b> role.
+    </div>
+
+    <!-- Recent health signals -->
+    <div class="section-card">
+        <div class="section-title">
+            <span><i class="fa-solid fa-gauge-high me-2"></i> Server Health Signals</span>
+            <span class="section-sub">Live process indicators, sampled every 10 seconds</span>
+        </div>
+        <div class="server-health-grid">
+            <div class="server-health-item"><strong>Thread pool queue</strong><span id="healthQueue">--</span></div>
+            <div class="server-health-item"><strong>Worker threads free</strong><span id="healthWorkers">--</span></div>
+            <div class="server-health-item"><strong>Process threads / handles</strong><span id="healthThreadsHandles">--</span></div>
+            <div class="server-health-item"><strong>Private memory</strong><span id="healthPrivateMemory">--</span></div>
+            <div class="server-health-item"><strong>HTTP error rate</strong><span id="healthErrorRate">--</span></div>
+            <div class="server-health-item"><strong>Monitor sample age</strong><span id="healthSampleAge">--</span></div>
+        </div>
+    </div>
+
+    <!-- Email alert status -->
+    <div class="section-card">
+        <div class="section-title">
+            <span><i class="fa-solid fa-envelope me-2"></i> Slow-server Email Alerts</span>
+            <span class="section-sub">Persistent warnings and critical conditions are emailed with metrics and suggested action</span>
+        </div>
+        <div class="email-status" id="emailAlertStatus">Checking email alert configuration...</div>
+        <div class="section-sub" id="emailAlertPolicy"></div>
     </div>
 
     <!-- Detected issues -->
@@ -564,6 +597,13 @@
                 var tpLevel = tp.availableWorkerThreads < 5 ? 'critical' : tp.availableWorkerThreads < 15 ? 'warning' : '';
                 var pendLevel = h.pendingRequests >= 20 ? 'critical' : h.pendingRequests > 5 ? 'warning' : '';
                 var failRate = st.totalRequests ? (st.failedRequests / st.totalRequests * 100) : 0;
+                document.getElementById('healthQueue').textContent = (tp.pendingWorkItems || 0) + ' queued work items';
+                document.getElementById('healthWorkers').textContent = (tp.availableWorkerThreads || 0) + ' / ' + (tp.maximumWorkerThreads || 0);
+                document.getElementById('healthThreadsHandles').textContent = (h.threadCount || 0) + ' threads / ' + (h.handleCount || 0) + ' handles';
+                document.getElementById('healthPrivateMemory').textContent = mb(h.privateMemoryBytes) + ' MB private / ' + mb(h.managedMemoryBytes) + ' MB managed';
+                document.getElementById('healthPrivateMemory').title = 'Private memory includes all committed process memory, managed memory is the .NET GC heap.';
+                document.getElementById('healthErrorRate').textContent = failRate.toFixed(1) + '% (' + (st.failedRequests || 0) + ' / ' + (st.totalRequests || 0) + ')';
+                document.getElementById('healthSampleAge').textContent = overview.monitorLagSeconds == null ? 'No sample' : Math.round(overview.monitorLagSeconds) + ' seconds';
                 var failLevel = failRate >= 20 ? 'critical' : failRate >= 5 ? 'warning' : '';
                 var hubErrLevel = hub.errorsLast10Min >= 10 ? 'critical' : hub.errorsLast10Min > 0 ? 'warning' : '';
                 var dbSlowLevel = db.slowLast10Min >= 20 ? 'critical' : db.slowLast10Min >= 3 ? 'warning' : '';
@@ -720,6 +760,19 @@
                     : 'NOT hosted in IIS - the process will stop and will NOT start again by itself';
             }
 
+            function renderAlerting(overview) {
+                var alerting = overview.alerting || {};
+                var status = document.getElementById('emailAlertStatus');
+                var configured = !!alerting.smtpEnabled && !!alerting.smtpConfigured;
+                status.className = 'email-status ' + (configured ? 'ready' : 'missing');
+                status.textContent = configured
+                    ? 'Email alerts are enabled and SMTP has a host and recipient configured. Recipient addresses are intentionally not shown here.'
+                    : 'Email alerts are not ready. Configure SMTP host, credentials, sender, and recipient with deployment environment variables, then restart the app.';
+                document.getElementById('emailAlertPolicy').textContent =
+                    'Warnings email after ' + (alerting.warningPersistenceSeconds || 0) + ' seconds; critical issues after ' + (alerting.criticalPersistenceSeconds || 0) +
+                    ' seconds. Repeat alerts are limited to once every ' + (alerting.alertCooldownMinutes || 0) + ' minutes per issue. A recovery email is not currently sent.';
+            }
+
             function restartApp(mode) {
                 var force = mode === 'force';
                 var hostNote = (controlInfo && controlInfo.hostedInIis) ? '' : '\n\nWARNING: the app is not hosted in IIS, so it will NOT come back automatically.';
@@ -816,6 +869,7 @@
                         renderHistory(overview);
                         renderEnvironment(health, overview);
                         renderControl(overview);
+                        renderAlerting(overview);
 
                         var lag = overview.monitorLagSeconds;
                         document.getElementById('valLastUpdated').textContent =

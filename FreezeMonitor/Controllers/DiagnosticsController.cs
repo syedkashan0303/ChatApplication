@@ -113,6 +113,15 @@ public sealed class DiagnosticsController : ControllerBase
                 threadPoolPendingWorkItems = ThreadPool.PendingWorkItemCount,
                 threadPoolCompletedWorkItems = ThreadPool.CompletedWorkItemCount,
                 lockContentions = System.Threading.Monitor.LockContentionCount
+            },
+            alerting = new
+            {
+                smtpEnabled = _options.CurrentValue.SMTP.Enabled,
+                smtpConfigured = !string.IsNullOrWhiteSpace(_options.CurrentValue.SMTP.Host) &&
+                                 _options.CurrentValue.SMTP.ToEmails.Any(email => !string.IsNullOrWhiteSpace(email)),
+                alertCooldownMinutes = _options.CurrentValue.AlertCooldownMinutes,
+                warningPersistenceSeconds = _options.CurrentValue.WarningAlertPersistenceSeconds,
+                criticalPersistenceSeconds = _options.CurrentValue.CriticalAlertPersistenceSeconds
             }
         });
     }

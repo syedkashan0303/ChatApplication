@@ -9,4 +9,5 @@ public sealed record ThreadPoolSnapshot(
     int MinimumIoThreads,
     int WorkerThreadsInUse,
     int IoThreadsInUse,
-    int ThreadCount);
+    int ThreadCount,
+    long PendingWorkItems = 0);

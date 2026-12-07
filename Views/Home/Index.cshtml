@@ -242,6 +242,309 @@
         margin-bottom: 5px !important;
     }
 
+    /* Modern chat workspace refinements */
+    .chat-workspace {
+        --chat-accent: #356bdb;
+        --chat-ink: #17243b;
+        --chat-muted: #748198;
+        --chat-border: #e5eaf2;
+        --chat-surface: #fff;
+        --chat-canvas: #f3f6fb;
+        max-width: 1680px;
+        margin: 0 auto;
+        padding: 18px !important;
+    }
+
+    .chat-workspace > .row,
+    .chat-workspace > .row > .col-md-12.row {
+        margin: 0;
+        width: 100%;
+    }
+
+    .chat-workspace .SideBar,
+    .chat-workspace .ChatRoom > .card {
+        height: calc(100dvh - 116px);
+        min-height: 520px;
+        border: 1px solid var(--chat-border) !important;
+        border-radius: 18px !important;
+        overflow: hidden;
+        box-shadow: 0 12px 38px rgba(29, 48, 82, .08) !important;
+    }
+
+    .chat-workspace .SideBar {
+        background: var(--chat-surface);
+        color: var(--chat-ink);
+    }
+
+    .chat-workspace .SideBar .card-header,
+    .chat-workspace .ChatRoom > .card > .card-header {
+        height: auto;
+        min-height: 68px;
+        display: flex;
+        align-items: center;
+        padding: 16px 20px;
+        background: var(--chat-surface) !important;
+        color: var(--chat-ink) !important;
+        border-bottom: 1px solid var(--chat-border) !important;
+    }
+
+    .chat-workspace .SideBar .card-header a {
+        color: var(--chat-ink) !important;
+        font-size: 1.05rem;
+        font-weight: 700;
+    }
+
+    .chat-workspace .SideBar .card-body {
+        height: auto !important;
+        min-height: 0;
+        padding: 16px !important;
+    }
+
+    .chat-workspace #searchBar {
+        min-height: 44px;
+        border-radius: 12px !important;
+        border: 1px solid var(--chat-border) !important;
+        background: var(--chat-canvas);
+        box-shadow: none;
+    }
+
+    .chat-workspace .input-group-text {
+        border-color: var(--chat-border);
+        border-radius: 12px 0 0 12px;
+        background: var(--chat-canvas) !important;
+    }
+
+    .chat-workspace .group-item {
+        min-height: 54px;
+        margin-bottom: 5px;
+        padding: 9px 10px !important;
+        border-radius: 12px;
+        color: var(--chat-ink);
+    }
+
+    .chat-workspace .SideBar .group-item:hover,
+    .chat-workspace .SideBar .group-item.active {
+        background: #edf3ff !important;
+        color: var(--chat-ink) !important;
+        box-shadow: none;
+        transform: none;
+    }
+
+    .chat-workspace .ChatRoom {
+        padding: 0 0 0 16px !important;
+    }
+
+    .chat-workspace .ChatRoom > .card {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 12px;
+        background: var(--chat-surface);
+    }
+
+    .chat-workspace .ChatRoom > .card > .card-header {
+        flex: 0 0 auto;
+    }
+
+    .chat-workspace .chatheader {
+        align-items: center;
+        width: 100%;
+        margin: 0;
+    }
+
+    .chat-workspace #roomName {
+        color: var(--chat-ink);
+        font-size: 1.05rem;
+    }
+
+    .chat-workspace #fontSizeDropdown {
+        border-color: var(--chat-border);
+        border-radius: 10px;
+        color: var(--chat-ink);
+    }
+
+    .chat-workspace .ChatRoom > .card > .card-footer {
+        flex: 1 1 auto;
+        min-height: 0;
+        padding: 18px clamp(12px, 3vw, 32px) !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: var(--chat-canvas) !important;
+    }
+
+    .chat-workspace .ChatRoom > .card-body {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+        margin: 0;
+        padding: 12px 0 0 !important;
+    }
+
+    .chat-workspace .ChatRoom > .card-body > [class*="col-"] {
+        width: auto;
+        padding: 0;
+    }
+
+    .chat-workspace .ChatRoom > .card-body > [class*="col-"]:first-child {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .chat-workspace .ChatRoom > .card-body > [class*="col-"]:last-child {
+        flex: 0 0 auto;
+    }
+
+    .chat-workspace .ChatRoom .card-body textarea#chatMessage {
+        width: 100%;
+        min-height: 52px;
+        max-height: 160px;
+        margin: 0;
+        padding: 13px 72px 13px 16px;
+        border: 1px solid var(--chat-border);
+        border-radius: 14px;
+        background: var(--chat-surface);
+        color: var(--chat-ink);
+        resize: vertical;
+    }
+
+    .chat-workspace .TextareaBox i {
+        top: 17px;
+        right: 40px;
+        color: var(--chat-muted);
+    }
+
+    .chat-workspace .TextareaBox i:last-child {
+        right: 15px;
+    }
+
+    .chat-workspace button#sendMessage {
+        min-height: 48px;
+        padding: 0 22px;
+        border-radius: 12px;
+        background: var(--chat-accent) !important;
+        border-color: var(--chat-accent) !important;
+        color: #fff !important;
+        font-weight: 600;
+    }
+
+    .chat-workspace button#sendMessage:hover {
+        background: #2857b9 !important;
+        border-color: #2857b9 !important;
+    }
+
+    .chat-workspace #messagesList > li {
+        padding-top: 5px;
+        padding-bottom: 5px;
+    }
+
+    .chat-workspace .msg-custom {
+        padding: 10px 14px 28px !important;
+        border-radius: 16px !important;
+        box-shadow: 0 2px 8px rgba(28, 43, 68, .06);
+    }
+
+    .chat-workspace .arylogo {
+        padding-left: 16px !important;
+    }
+
+    .ArbabTheme .chat-workspace {
+        --chat-ink: #edf2fb;
+        --chat-muted: #a4afc2;
+        --chat-border: #303846;
+        --chat-surface: #1c232e;
+        --chat-canvas: #151b24;
+    }
+
+    .ArbabTheme .chat-workspace .SideBar,
+    .ArbabTheme .chat-workspace .ChatRoom > .card {
+        background: var(--chat-surface) !important;
+    }
+
+    .ArbabTheme .chat-workspace .SideBar .card-header,
+    .ArbabTheme .chat-workspace .ChatRoom > .card > .card-header {
+        background: var(--chat-surface) !important;
+        color: var(--chat-ink) !important;
+    }
+
+    .ArbabTheme .chat-workspace .SideBar .group-item,
+    .ArbabTheme .chat-workspace .SideBar .group-item span {
+        color: var(--chat-ink);
+    }
+
+    .ArbabTheme .chat-workspace .SideBar .group-item:hover,
+    .ArbabTheme .chat-workspace .SideBar .group-item.active {
+        background: #29364a !important;
+        color: #fff !important;
+    }
+
+    .ArbabTheme .chat-workspace #searchBar,
+    .ArbabTheme .chat-workspace .input-group-text,
+    .ArbabTheme .chat-workspace #fontSizeDropdown {
+        background: #151b24 !important;
+        color: var(--chat-ink) !important;
+    }
+
+    .ArbabTheme .chat-workspace .ChatRoom > .card > .card-footer {
+        background: var(--chat-canvas) !important;
+    }
+
+    .ArbabTheme .chat-workspace .ChatRoom .card-body textarea#chatMessage {
+        background: #151b24 !important;
+        border-color: var(--chat-border) !important;
+        color: var(--chat-ink) !important;
+    }
+
+    @@media (max-width: 767.98px) {
+        .chat-workspace {
+            padding: 10px !important;
+        }
+
+        .chat-workspace > .row > .col-md-12.row {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .chat-workspace > .row > .col-md-12.row > .col-md-2,
+        .chat-workspace > .row > .col-md-12.row > .chatsection,
+        .chat-workspace > .row > .col-md-12.row > .arylogo {
+            width: 100%;
+            max-width: 100%;
+            padding: 0 !important;
+        }
+
+        .chat-workspace .SideBar {
+            height: 34dvh;
+            min-height: 190px;
+        }
+
+        .chat-workspace .SideBar .card-body {
+            padding: 10px !important;
+        }
+
+        .chat-workspace #groupList {
+            height: auto !important;
+            min-height: 70px;
+        }
+
+        .chat-workspace .ChatRoom {
+            padding: 0 !important;
+        }
+
+        .chat-workspace .ChatRoom > .card {
+            height: calc(100dvh - 430px);
+            min-height: 260px;
+        }
+
+        .chat-workspace .ChatRoom > .card-body {
+            gap: 8px;
+        }
+
+        .chat-workspace button#sendMessage {
+            padding: 0 14px;
+        }
+    }
+
     .SideBar .group-item:hover, .SideBar .group-item.active {
         background: #fff !important;
         color: #303d4f !important;
@@ -597,7 +900,7 @@
 </style>
 
 
-<div class="container" style="padding: 0;">
+<div class="container chat-workspace" style="padding: 0;">
     <div class="row justify-content-center">
 
         <div class="col-md-12 row">

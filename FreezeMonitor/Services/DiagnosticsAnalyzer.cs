@@ -327,7 +327,7 @@ public sealed class DiagnosticsAnalyzer
                     "Look for blocking work inside request or hub handlers.");
             }
 
-            var queued = ThreadPool.PendingWorkItemCount;
+            var queued = tp.PendingWorkItems;
             if (queued > 200)
             {
                 Add("tp-queue", queued > 1000 ? Critical : Warning, "Thread Pool", "Thread pool queue is backed up",
