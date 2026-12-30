@@ -11,6 +11,7 @@ using System.Collections.Concurrent;
 
 namespace SignalRMVC
 {
+    [Authorize]
     public class BasicChatHub : Hub
     {
         private readonly UserManager<ApplicationUser> _userManager;
@@ -98,6 +99,7 @@ namespace SignalRMVC
         // =====================================================
         // Force logout
         // =====================================================
+        [Authorize(Roles = "Manager")]
         public async Task ForceLogout()
         {
             await Clients.All.SendAsync("RedirectToLogin");
@@ -130,11 +132,29 @@ namespace SignalRMVC
         // =====================================================
         public async Task<IList<string>> GetUserRoles(string userId)
         {
+            var callerId = GetUserId();
+            if (callerId != userId && !(Context.User?.IsInRole("Manager") ?? false))
+                throw new HubException("Unauthorized.");
+
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null) return new List<string>();
 
             var roles = await _userManager.GetRolesAsync(user);
             return roles;
+        }
+
+        private static Task<bool> IsUserActiveMemberOfRoomAsync(AppDbContext context, string userId, string roomName)
+        {
+            if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(roomName))
+                return Task.FromResult(false);
+
+            return (
+                from room in context.ChatRoom.AsNoTracking()
+                join mapping in context.GroupUserMapping.AsNoTracking() on room.Id equals mapping.GroupId
+                where room.Name == roomName && !room.isDelete
+                      && mapping.UserId == userId && mapping.Active
+                select mapping.Id
+            ).AnyAsync();
         }
 
         // =====================================================
@@ -204,13 +224,20 @@ namespace SignalRMVC
                         return;
                     }
 
+                    var persistedRoomName = message.GroupName ?? string.Empty;
+                    if (!await IsUserActiveMemberOfRoomAsync(context, userId, persistedRoomName))
+                    {
+                        await Clients.Caller.SendAsync("Error", "You are not a member of this group.");
+                        return;
+                    }
+
                     var msgLogs = new EditedMessagesLog
                     {
                         MessageId = messageId,
                         Message = message.Message,
                         EditedBy = userId,
                         EditedOn = DateTime.Now,
-                        GroupName = roomName
+                        GroupName = persistedRoomName
                     };
 
                     context.EditedtMessagesLogs.Add(msgLogs);
@@ -219,7 +246,7 @@ namespace SignalRMVC
                     message.Message = newContent;
                     await context.SaveChangesAsync();
 
-                    await Clients.Group(roomName).SendAsync("MessageEdited", messageId, newContent);
+                    await Clients.Group(persistedRoomName).SendAsync("MessageEdited", messageId, newContent);
                 }
             }
             catch (Exception ex)
@@ -265,7 +292,7 @@ namespace SignalRMVC
                     message.IsDelete = true;
                     await context.SaveChangesAsync();
 
-                    await Clients.Group(roomName).SendAsync("MessageDeleted", messageId);
+                    await Clients.User(userId).SendAsync("UserMessageDeleted", messageId);
                     await Clients.User(chatUserId).SendAsync("UserMessageDeleted", messageId);
                 }
                 else
@@ -284,10 +311,17 @@ namespace SignalRMVC
                         return;
                     }
 
+                    var persistedRoomName = message.GroupName ?? string.Empty;
+                    if (!await IsUserActiveMemberOfRoomAsync(context, userId, persistedRoomName))
+                    {
+                        await Clients.Caller.SendAsync("Error", "You are not a member of this group.");
+                        return;
+                    }
+
                     message.IsDelete = true;
                     await context.SaveChangesAsync();
 
-                    await Clients.Group(roomName).SendAsync("MessageDeleted", messageId);
+                    await Clients.Group(persistedRoomName).SendAsync("MessageDeleted", messageId);
                 }
             }
             catch (Exception ex)
@@ -315,11 +349,27 @@ namespace SignalRMVC
 
         public async Task JoinRoom(string roomName)
         {
+            var userId = GetUserId();
+            if (string.IsNullOrWhiteSpace(roomName))
+                throw new HubException("Room name is required.");
+
+            using var scope = _scopeFactory.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+            if (!await IsUserActiveMemberOfRoomAsync(context, userId, roomName))
+            {
+                _logger.LogWarning("Unauthorized JoinRoom blocked | UserId={UserId} | Room={RoomName}", userId, roomName);
+                throw new HubException("You are not a member of this group.");
+            }
+
             await Groups.AddToGroupAsync(Context.ConnectionId, roomName);
         }
 
         public async Task LeaveRoom(string roomName)
         {
+            _ = GetUserId();
+            if (string.IsNullOrWhiteSpace(roomName)) return;
+
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, roomName);
         }
 
@@ -436,13 +486,27 @@ namespace SignalRMVC
         public async Task SendMessageToRoom(string roomName, string user, string message, string? clientMessageId = null, int replyToMessageId = 0)
         {
             var userId = GetUserId();
+            var verifiedSenderName = Context.User?.Identity?.Name ?? string.Empty;
 
             try
             {
                 AppHealthTracker.UpdateActivity();
 
+                if (string.IsNullOrWhiteSpace(roomName))
+                {
+                    await Clients.Caller.SendAsync("Error", "Room name is required.");
+                    return;
+                }
+
                 using var scope = _scopeFactory.CreateScope();
                 var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+                if (!await IsUserActiveMemberOfRoomAsync(context, userId, roomName))
+                {
+                    _logger.LogWarning("Unauthorized SendMessageToRoom blocked | UserId={UserId} | Room={RoomName}", userId, roomName);
+                    await Clients.Caller.SendAsync("Error", "You are not a member of this group.");
+                    return;
+                }
 
                 if (!string.IsNullOrWhiteSpace(clientMessageId))
                 {
@@ -534,7 +598,7 @@ namespace SignalRMVC
                 {
                     id = messageId,
                     senderId = userId,
-                    senderName = user,
+                    senderName = verifiedSenderName,
                     message,
                     messageTime,
                     receiver = roomName,
@@ -573,6 +637,7 @@ namespace SignalRMVC
         {
             var userId = GetUserId();
             string senderId = userId;
+            var verifiedSenderName = Context.User?.Identity?.Name ?? string.Empty;
 
             try
             {
@@ -581,7 +646,7 @@ namespace SignalRMVC
 
                 var receiverUser = await _userManager.FindByIdAsync(receiver);
 
-                if (receiverUser == null)
+                if (receiverUser == null || receiverUser.IsDeleted)
                     return;
 
                 if (!string.IsNullOrWhiteSpace(clientMessageId))
@@ -627,7 +692,7 @@ namespace SignalRMVC
                 {
                     id = messageId,
                     senderId = userId,
-                    senderName = user,
+                    senderName = verifiedSenderName,
                     message,
                     messageTime,
                     receiver,
@@ -644,7 +709,7 @@ namespace SignalRMVC
                 await Clients.User(userId).SendAsync("SendMessageUser", messageDto);
 
                 // ✅ Avoid DB group-by storms: push delta only to affected receiver
-                await Clients.User(receiver).SendAsync("ReceiveUnreadDelta", senderId, user, 1, false);
+                await Clients.User(receiver).SendAsync("ReceiveUnreadDelta", senderId, verifiedSenderName, 1, false);
             }
             catch (Exception ex)
             {
@@ -761,6 +826,7 @@ namespace SignalRMVC
         // =====================================================
         // Broadcast Unread Count (FIXED ROOMNAME BUG)
         // =====================================================
+        [Authorize(Roles = "Manager")]
         public async Task BroadcastUnreadCount(string roomName = "", string SenderId = "")
         {
             using var scope = _scopeFactory.CreateScope();

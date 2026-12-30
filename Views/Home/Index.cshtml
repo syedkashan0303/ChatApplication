@@ -1597,6 +1597,19 @@
         return inputtext.replace(/\\n/g, "\n");
     }
 
+    function escapeHtmlText(text) {
+        return String(text ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function formatSafeMessageHtml(text) {
+        return escapeHtmlText(decodeMessageText(text)).replace(/\n/g, "<br>");
+    }
+
     // 🔹 Truncate text to max 15 words
     function truncateWords(text, maxWords = 15) {
         if (!text) return "";
@@ -1886,12 +1899,12 @@
 
     // 🔹 Message Edited
     connectionChat.on("MessageEdited", function (messageId, newContent) {
-        newContent = (newContent.replace(/\\n/g, "<br>"));
+        const rawContent = String(newContent ?? "");
         const $msg = $("#msg_" + messageId);
 
         if ($msg.length) {
-            $msg.find(".message-text").html(newContent + " <i>(edited)</i>");
-            $msg.find(".edit-btn").attr("data-content", newContent);
+            $msg.find(".message-text").html(formatSafeMessageHtml(rawContent) + " <i>(edited)</i>");
+            $msg.find(".edit-btn").attr("data-content", rawContent);
         }
     });
 
@@ -2387,9 +2400,12 @@
     // ✅ COPY BUTTON
     // ==========================
     $(document).on("click", ".copy-btn", function () {
-        var htmlContent = $(this).siblings(".message-text").html();
-        var textToCopy = htmlContent.replace(/<br\s*\/?>/gi, "\n");
-        textToCopy = textToCopy.replace(/<i>\(edited\)<\/i>/gi, "");
+        var $clone = $(this).siblings(".message-text").clone();
+        $clone.find("i").filter(function () {
+            return $(this).text().trim() === "(edited)";
+        }).remove();
+        $clone.find("br").replaceWith("\n");
+        var textToCopy = $clone.text();
 
         var $btn = $(this);
         var $icon = $btn.find("i");
@@ -2803,7 +2819,7 @@
 
         var messageBody = $("<div>")
             .addClass("message-text content")
-            .html(mainMessageText.replace(/\n/g, "<br>"));
+            .html(formatSafeMessageHtml(mainMessageText));
 
         if (isEdited && !isDeletedMessage) {
             messageBody.append(" <i>(edited)</i>");
@@ -2921,8 +2937,7 @@
                     .catch(err => console.error("Edit failed:", err));
             }
 
-            const formattedContent = newContent.replace(/\\n/g, "<br>");
-            $msg.find(".message-text").html(formattedContent + ' <i>(edited)</i>');
+            $msg.find(".message-text").html(formatSafeMessageHtml(newContent) + ' <i>(edited)</i>');
             $msg.find(".edit-btn").attr("data-content", newContent);
         }
 

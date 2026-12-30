@@ -84,6 +84,20 @@ namespace SignalRMVC.Controllers
                     if (string.IsNullOrWhiteSpace(roomName))
                         return BadRequest("roomName is required.");
 
+                    var isActiveMember = await (
+                        from room in _db.ChatRoom.AsNoTracking()
+                        join mapping in _db.GroupUserMapping.AsNoTracking() on room.Id equals mapping.GroupId
+                        where room.Name == roomName && !room.isDelete
+                              && mapping.UserId == currentUserId && mapping.Active
+                        select mapping.Id
+                    ).AnyAsync(cts.Token);
+
+                    if (!isActiveMember)
+                    {
+                        _logger.LogWarning("Unauthorized GetMessagesByRoom blocked | UserId={UserId} | Room={RoomName}", currentUserId, roomName);
+                        return Forbid();
+                    }
+
                     var messages = await (
                         from m in _db.ChatMessages.AsNoTracking()
                         join u in _db.Users.AsNoTracking()
