@@ -1,5 +1,7 @@
 html {
   font-size: 14px;
+  position: relative;
+  min-height: 100%;
 }
 
 @media (min-width: 768px) {
@@ -12,11 +14,259 @@ html {
   box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
 }
 
-html {
-  position: relative;
-  min-height: 100%;
+:root {
+  --app-header-height: 58px;
 }
 
 body {
-  margin-bottom: 10px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  overflow-x: hidden;
+}
+
+body.chat-page {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.app-header {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 1050;
+}
+
+.app-navbar {
+  min-height: var(--app-header-height);
+  margin: 0;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.app-brand-logo {
+  height: 36px;
+  width: auto;
+  max-width: 140px;
+  object-fit: contain;
+}
+
+.app-nav-toggler {
+  padding: 6px 10px;
+  font-size: 1.05rem;
+  line-height: 1;
+  min-width: 38px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 38px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid #d7dfeb;
+  background: #f4f7fc;
+  color: #17243b;
+  font-size: 1.1rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.sidebar-toggle-btn:hover {
+  background: #e6eefc;
+  border-color: #b7c8e8;
+}
+
+.sidebar-toggle-btn:focus-visible {
+  outline: 2px solid #356bdb;
+  outline-offset: 2px;
+}
+
+.app-main-container {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main-chat {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-login-nav {
+  align-items: center;
+  gap: 6px;
+}
+
+#ThemeChangebtn {
+  border: none;
+  background: transparent;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #303d4f;
+  transition: background-color 0.2s ease;
+}
+
+#ThemeChangebtn:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.ArbabTheme #ThemeChangebtn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+@media (max-width: 767.98px) {
+  .app-navbar-collapse {
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    margin-top: 8px;
+    padding-top: 8px;
+    padding-bottom: 4px;
+    max-height: calc(100dvh - var(--app-header-height) - 16px);
+  }
+
+  .app-navbar-collapse.show {
+    overflow-y: auto;
+  }
+
+  .ArbabTheme .app-navbar-collapse {
+    border-top-color: rgba(255, 255, 255, 0.12);
+  }
+
+  .app-navbar-collapse .navbar-nav .nav-link {
+    padding: 9px 10px;
+    border-radius: 8px;
+  }
+
+  .app-login-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(0, 0, 0, 0.1);
+  }
+
+  .ArbabTheme .app-login-nav {
+    border-top-color: rgba(255, 255, 255, 0.12);
+  }
+
+  .app-brand-logo {
+    height: 32px;
+  }
+}
+
+@media (min-width: 768px) {
+  .app-nav-toggler {
+    display: none;
+  }
+
+  .app-login-nav {
+    flex-direction: row;
+    margin-left: auto;
+  }
+}
+
+.login-card {
+  background: #ffffff;
+  border-color: #e5eaf2 !important;
+  border-radius: 14px !important;
+}
+
+.ArbabTheme .login-card {
+  background: #1c232e;
+  border-color: #303846 !important;
+  color: #edf2fb;
+}
+
+.ArbabTheme .login-card .form-control {
+  background: #151b24;
+  border-color: #303846;
+  color: #edf2fb;
+}
+
+.ArbabTheme .login-card .form-floating > label {
+  color: #a4afc2;
+}
+
+.ArbabTheme .form-container {
+  color: #edf2fb;
+}
+
+.ArbabTheme .form-container input:disabled,
+.ArbabTheme .form-container input[readonly],
+.ArbabTheme .form-container select:disabled {
+  background: #2b303a !important;
+  border-color: #3f4652 !important;
+  color: #94a3b8 !important;
+  cursor: not-allowed;
+}
+
+.ArbabTheme .form-container .btn-outline-secondary {
+  color: #e2e8f0;
+  border-color: #94a3b8;
+}
+
+.ArbabTheme .form-container .btn-outline-secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border-color: #cbd5e1;
+}
+
+/* Prevent native + custom select arrow stacking across browsers/webviews */
+select.form-select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  padding-right: 2.25rem;
+}
+
+.dataTables_length select.form-select {
+  min-width: 74px;
+  display: inline-block;
+  width: auto;
+}
+
+/* Better scrollbar styling in dark mode */
+.ArbabTheme .modal-body,
+.ArbabTheme .custom-scroll,
+.ArbabTheme .card-footer,
+.ArbabTheme .table-responsive {
+  scrollbar-color: #4b5563 #1c232e;
+}
+
+.ArbabTheme .modal-body::-webkit-scrollbar,
+.ArbabTheme .custom-scroll::-webkit-scrollbar,
+.ArbabTheme .card-footer::-webkit-scrollbar,
+.ArbabTheme .table-responsive::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.ArbabTheme .modal-body::-webkit-scrollbar-track,
+.ArbabTheme .custom-scroll::-webkit-scrollbar-track,
+.ArbabTheme .card-footer::-webkit-scrollbar-track,
+.ArbabTheme .table-responsive::-webkit-scrollbar-track {
+  background: #1c232e;
+}
+
+.ArbabTheme .modal-body::-webkit-scrollbar-thumb,
+.ArbabTheme .custom-scroll::-webkit-scrollbar-thumb,
+.ArbabTheme .card-footer::-webkit-scrollbar-thumb,
+.ArbabTheme .table-responsive::-webkit-scrollbar-thumb {
+  background-color: #4b5563;
+  border-radius: 4px;
 }

@@ -4,55 +4,49 @@
 	ViewData["Title"] = "Rooms";
 }
 
-<h1>Rooms</h1>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+	<h1 class="h3 mb-0">Rooms</h1>
+	<button type="button" id="showCreateGroupModal" class="btn btn-primary">
+		<i class="fas fa-plus-circle me-1"></i> Create New Group
+	</button>
+</div>
 
-
-<button type="button" id="showCreateGroupModal" class="btn btn-primary">
-	<i class="fas fa-plus-circle"></i> Create New Group
-</button>
-
-@* <button type="button" id="showCreateGroupModal" class="btn btn-primary" style="width: 14%;">
-	<svg xmlns="http://www.w3.org/2000/svg" style="width: 13%; background-color: white; color: white; border-radius: 12px; border-top-right-radius: 14px;"
-	viewBox="0 0 512 512">
-		<path d="M256 48a208 208 0 1 1 0 416 208 208 0 1 1 0-416zm0 464A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM232 344c0 13.3 10.7 24 24 24s24-10.7 24-24l0-64 64 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-64 0 0-64c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 64-64 0c-13.3 0-24 10.7-24 24s10.7 24 24 24l64 0 0 64z" />
-	</svg>	Create New Group
-</button> *@
-
-<br />
-<br />
 <input type="hidden" id="selectedGroupId" value="0" />
 <input type="hidden" id="selectedGroupName" value="" />
 
-<table id="chatRoomsTable" class="table table-striped table-bordered nowrap" style="width:100%">
+<div class="table-responsive">
+<table id="chatRoomsTable" class="table table-striped table-bordered align-middle" style="width:100%">
 	<thead>
 		<tr>
-			<th style="width: 70%;">
+			<th>
 				@Html.DisplayNameFor(model => model.Name)
 			</th>
-			<th style="width: 30%;">Actions</th>
+			<th style="min-width: 240px;">Actions</th>
 		</tr>
 	</thead>
 	<tbody>
 		@foreach (var item in Model)
 		{
 			<tr id="row-@item.Id">
-				<td class="editable" data-id="@item.Id" data-field="Name" style="width: 70%;">
+				<td class="editable" data-id="@item.Id" data-field="Name">
 					@Html.DisplayFor(modelItem => item.Name)
 				</td>
-				<td style="width: 30%;">
-					<button class="btn btn-sm btn-warning edit-btn" data-id="@item.Id">Edit</button>
-					<button class="btn btn-sm btn-info save-btn" data-id="@item.Id" style="display:none">Save</button>
-					<button class="btn btn-sm btn-secondary cancel-btn" data-id="@item.Id" style="display:none">Cancel</button>
-					<button class="btn btn-sm btn-danger delete-btn" data-id="@item.Id">Delete</button>
-					<button type="button" class="btn btn-primary showUsersBtn" data-bs-toggle="modal" data-bs-target="#userListModal" id="showUsersBtn" data-id="@item.Id">
-						Add Or Remove Users
-					</button>
-
+				<td>
+					<div class="d-flex flex-wrap gap-1">
+						<button class="btn btn-sm btn-warning edit-btn" data-id="@item.Id">Edit</button>
+						<button class="btn btn-sm btn-info save-btn" data-id="@item.Id" style="display:none">Save</button>
+						<button class="btn btn-sm btn-secondary cancel-btn" data-id="@item.Id" style="display:none">Cancel</button>
+						<button class="btn btn-sm btn-danger delete-btn" data-id="@item.Id">Delete</button>
+						<button type="button" class="btn btn-sm btn-primary showUsersBtn" data-bs-toggle="modal" data-bs-target="#userListModal" data-id="@item.Id">
+							Add Or Remove Users
+						</button>
+					</div>
 				</td>
 			</tr>
 		}
 	</tbody>
 </table>
+</div>
 
 <!-- Delete Confirmation Modal -->
 <div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
@@ -101,27 +95,29 @@
 
 <!-- User List Modal -->
 <div class="modal fade" id="userListModal" tabindex="-1" aria-labelledby="userListModalLabel" aria-hidden="true">
-	<div class="modal-dialog modal-dialog-scrollable modal-lg">
+	<div class="modal-dialog modal-dialog-scrollable modal-lg modal-fullscreen-sm-down">
 		<div class="modal-content">
 			<div class="modal-header bg-primary text-white">
 				<h5 class="modal-title" id="GroupuserListModalLabel">User List in Group</h5>
-				<button type="button" class="btn-close text-white" data-bs-dismiss="modal" aria-label="Close"></button>
+				<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 			</div>
 			<div class="modal-body">
-				<table class="table table-bordered" id="userDataTable">
+				<div class="table-responsive">
+				<table class="table table-bordered align-middle" id="userDataTable" style="width:100%; min-width: 560px;">
 					<thead>
 						<tr>
 							<th>#</th>
 							<th>User Name</th>
 							<th>Email</th>
 							<th>Phone</th>
-							<th>Status</th>
+							<th style="min-width: 96px;">Status</th>
 						</tr>
 					</thead>
 					<tbody>
 						<!-- JS will populate this -->
 					</tbody>
 				</table>
+				</div>
 			</div>
 			<div class="modal-footer">
 				<button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
@@ -132,12 +128,7 @@
 
 
 @section Scripts {
-	<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" />
-	<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-	<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
-	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-	<link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet" />
-	<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+	<script src="~/js/dataTables.bootstrap5.min.js"></script>
 
 	<script>
 		$(document).ready(function () {
@@ -424,7 +415,7 @@
 				data: { userId: userId, GroupId: groupId },
 				success: function () {
 					toastr.success('User added to group.');
-					$("#showUsersBtn").trigger("click"); // reload user list
+					$(`.showUsersBtn[data-id='${groupId}']`).trigger("click"); // reload current group's user list
 				},
 				error: function (err) {
 					console.error("Error adding user:", err);
@@ -443,7 +434,7 @@
 					data: { userId: userId, GroupId: groupId },
 					success: function () {
 						toastr.success('User removed from group.');
-						$("#showUsersBtn").trigger("click"); // reload user list
+						$(`.showUsersBtn[data-id='${groupId}']`).trigger("click"); // reload current group's user list
 					},
 					error: function (err) {
 						console.error("Error removing user:", err);

@@ -17,7 +17,6 @@
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
 	@* <link rel="stylesheet" href="/css/FontAwesome/all.min.css" /> *@
-	<script src="~/js/toastr.min.js"></script>
 
 	<style>
 		.UserListWrap {
@@ -48,13 +47,36 @@
 				color: #fff;
 			}
 
+			.ArbabTheme .navbar-toggler {
+				border-color: rgba(255, 255, 255, 0.28);
+				color: #fff;
+			}
+
+			.ArbabTheme .navbar-toggler-icon {
+				filter: invert(1) grayscale(100%) brightness(200%);
+			}
+
+			.ArbabTheme .sidebar-toggle-btn {
+				color: #fff;
+				border-color: rgba(255, 255, 255, 0.22);
+				background: rgba(255, 255, 255, 0.06);
+			}
+
+			.ArbabTheme .sidebar-toggle-btn:hover {
+				background: rgba(255, 255, 255, 0.14);
+				color: #fff;
+			}
+
 			.ArbabTheme .navbar-nav .nav-link {
 				color: #fff !important;
 			}
 
 			.ArbabTheme .SideBar {
 				background: #161717 !important;
-				height: 83vh;
+			}
+
+			.ArbabTheme #ThemeChangebtn {
+				color: #fff;
 			}
 
 			.ArbabTheme .letter-avatar {
@@ -154,22 +176,40 @@
 		}
 
 		.ArbabTheme .modal-dialog-scrollable .modal-body {
-			background: #000;
+			background: #1c232e;
 		}
 
 		.ArbabTheme .modal-footer {
-			background: #000;
+			background: #1c232e;
+			border-top-color: #303846;
 		}
 
 		.ArbabTheme .modal-content {
 			border: solid 1px #525252 !important;
-			background: #000;
+			background: #1c232e;
+			color: #edf2fb;
+		}
+
+		.ArbabTheme .modal-header {
+			border-bottom-color: #303846;
+		}
+
+		.ArbabTheme .modal-header .btn-close {
+			filter: invert(1) grayscale(100%) brightness(200%);
+			opacity: 0.85;
 		}
 
 		.ArbabTheme ul .page-item a {
 			background: #444;
 			color: #fff;
 			border-color: #444;
+		}
+
+		.ArbabTheme ul .page-item.disabled .page-link,
+		.ArbabTheme ul .page-item.disabled span {
+			background: #2b2d30 !important;
+			color: #9aa0a6 !important;
+			border-color: #444 !important;
 		}
 
 		.ArbabTheme .form-container {
@@ -293,16 +333,25 @@
 		}
 
 		.CopyRight {
-			position: fixed;
-			bottom: 0;
-			left: 0;
-			padding: 5px;
+			margin: 0;
+			padding: 4px 12px;
+			font-size: 11px;
+			line-height: 1.4;
 			color: #fff;
 			background: #303d4f;
+			text-align: center;
+			flex-shrink: 0;
 		}
 
 		.ArbabTheme .CopyRight {
 			background: #161717;
+			border-top: 1px solid rgba(255, 255, 255, 0.08);
+		}
+
+		@@media (min-width: 992px) {
+			.CopyRight {
+				text-align: left;
+			}
 		}
 
 		@@font-face {
@@ -344,21 +393,31 @@
 
 	</style>
 </head>
-<body>
+<body class="@(ViewData["BodyClass"] ?? "")">
 
-	<header>
-		<nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow" style="margin: 0;">
-			<div class="container-fluid">
-				<a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
-					<img src="~/Images/AryLogo.png" alt="ARY Logo" style="height: 40px;" />
-				</a>
+	<header class="app-header">
+		<nav class="navbar navbar-expand-md navbar-light bg-white border-bottom box-shadow app-navbar">
+			<div class="container-fluid px-2 px-md-3 flex-wrap flex-md-nowrap">
+				<div class="app-navbar-left d-flex align-items-center gap-2">
+					@await RenderSectionAsync("SidebarToggle", required: false)
+					<a class="navbar-brand m-0 py-0 d-flex align-items-center" asp-area="" asp-controller="Home" asp-action="Index">
+						<img src="~/Images/AryLogo.png" alt="ARY Logo" class="app-brand-logo" />
+					</a>
+				</div>
 
-				<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+				<button class="navbar-toggler app-nav-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbarCollapse" aria-controls="mainNavbarCollapse"
 						aria-expanded="false" aria-label="Toggle navigation">
-					<span class="navbar-toggler-icon"></span>
+					@if (IsSectionDefined("SidebarToggle"))
+					{
+						<i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+					}
+					else
+					{
+						<span class="navbar-toggler-icon"></span>
+					}
 				</button>
-				<div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-					<ul class="navbar-nav flex-grow-1">
+				<div class="collapse navbar-collapse justify-content-between app-navbar-collapse" id="mainNavbarCollapse">
+					<ul class="navbar-nav flex-grow-1 mb-2 mb-md-0">
 
 						@if (User.IsInRole("Manager"))
 						{
@@ -377,30 +436,43 @@
 						}
 
 					</ul>
+					<partial name="_LoginPartial" />
 				</div>
-				<partial name="_LoginPartial" />
 			</div>
 		</nav>
 	</header>
-	<div class="container" style="padding: 0;">
-		<main role="main" class="pb-3">
+	@{
+		var isFullWidth = (ViewData["FullWidth"] as bool?) == true;
+	}
+	<div class="@(isFullWidth ? "container-fluid px-0 app-main-container" : "container px-3 px-md-4 app-main-container")">
+		<main role="main" class="@(isFullWidth ? "app-main-chat" : "pb-4 pt-3")">
 			@RenderBody()
 		</main>
 		<partial name="_UserProfileModal" />
-		<p class="CopyRight" style="margin:0;"> &reg; Powered by ARY TECH </p>
 	</div>
+	<p class="CopyRight">&reg; Powered by ARY TECH</p>
 
 	<script src="~/lib/jquery/dist/jquery.min.js"></script>
 	<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 	<script src="~/js/site.js" asp-append-version="true"></script>
 	<script src="~/js/jquery-3.6.4.min.js"></script>
+	<script src="~/js/toastr.min.js"></script>
 	<script src="~/js/jquery.dataTables.min.js"></script>
 	<script>
+		function updateThemeIcon() {
+			var isDark = $('body').hasClass('ArbabTheme');
+			var $icon = $('#ThemeChangebtn i');
+			if ($icon.length) {
+				$icon.toggleClass('fa-sun', isDark).toggleClass('fa-moon', !isDark);
+			}
+		}
+
 		$(document).ready(function () {
-			   renderTheme();
+			renderTheme();
 			$('#ThemeChangebtn').on('click', function () {
 				$('body').toggleClass('ArbabTheme');
-				 updateTheme();
+				updateThemeIcon();
+				updateTheme();
 			});
 
 			$('#fontSizeDropdown').on('change', function () {
@@ -423,8 +495,9 @@
 				type: 'GET',
 				success: function (messages) {
 					if (messages == true) {
-						$('body').toggleClass('ArbabTheme');
+						$('body').addClass('ArbabTheme');
 					}
+					updateThemeIcon();
 				},
 				error: function (error) {
 					console.error("Error loading messages:", error);

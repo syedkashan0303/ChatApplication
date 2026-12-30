@@ -7,16 +7,25 @@
 <style>
 
 	#userDataTable {
-		table-layout: fixed;
 		width: 100%;
+		min-width: 640px;
 	}
 
-	
+	.UserListWrap .dataTables_wrapper .row {
+		row-gap: 8px;
+	}
+
+	.UserListWrap .dataTables_filter input,
+	.UserListWrap .dataTables_length select {
+		max-width: 100%;
+	}
+
 	.btn-group, .btn-group-vertical {
 		position: relative;
 		display: inline-flex;
 		vertical-align: middle;
 		flex-wrap: wrap;
+		gap: 4px;
 	}
 
 </style>
@@ -24,8 +33,9 @@
 	<div class="card-header bg-primary text-white">
 		<h3 class="card-title">User List</h3>
 	</div>
-	<div class="card-body">
-		<table id="usersTable" class="table table-striped table-bordered" style="width:100%">
+	<div class="card-body p-2 p-md-3">
+		<div class="table-responsive">
+		<table id="usersTable" class="table table-striped table-bordered align-middle" style="width:100%">
 			<thead>
 				<tr>
 					<th>Full Name</th>
@@ -40,7 +50,7 @@
 			<tbody>
 				@foreach (var user in Model)
 				{
-					<tr>
+					<tr id="user-@user.Id">
 						@* <td>@user.UserName</td> *@
 						<td class="editable" data-id="@user.Id" data-field="UserName">
 							@Html.DisplayFor(modelItem => user.UserName)
@@ -88,7 +98,7 @@
 									}
 								}
 
-								<button type="button" class="btn btn-primary showUsersBtn" data-bs-toggle="modal" data-bs-target="#userListModal" style="font-size: smaller;" id="showUsersBtn" data-id="@user.Id">
+								<button type="button" class="btn btn-sm btn-primary showUsersBtn" data-bs-toggle="modal" data-bs-target="#userListModal" data-id="@user.Id">
 									Show chat history
 								</button>
 
@@ -99,6 +109,7 @@
 
 			</tbody>
 		</table>
+		</div>
 	</div>
 </div>
 
@@ -132,14 +143,15 @@
 </div>
 
 <div class="modal fade" id="userListModal" tabindex="-1" aria-labelledby="userListModalLabel" aria-hidden="true">
-	<div class="modal-dialog modal-dialog-scrollable modal-lg" style="max-width: 90% !important;">
+	<div class="modal-dialog modal-dialog-scrollable modal-xl modal-fullscreen-sm-down">
 		<div class="modal-content">
 			<div class="modal-header bg-primary text-white">
 				<h5 class="modal-title" id="GroupuserListModalLabel">User List in Group</h5>
-				<button type="button" class="btn-close text-white" data-bs-dismiss="modal" aria-label="Close"></button>
+				<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 			</div>
 			<div class="modal-body">
-				<table class="table table-bordered" id="userDataTable">
+				<div class="table-responsive">
+				<table class="table table-bordered align-middle" id="userDataTable">
 					<thead>
 						<tr>
 							<th>#</th>
@@ -152,6 +164,7 @@
 						<!-- JS will populate this -->
 					</tbody>
 				</table>
+				</div>
 			</div>
 			<div class="modal-footer">
 				<button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
@@ -162,14 +175,7 @@
 
 
 @section Scripts {
-	<link rel="stylesheet" href="~/css/dataTables.bootstrap5.min.css" />
-	@* <link rel="stylesheet" href="~/css/FontAwesome/all.min.css" /> *@
-	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-	<script src="~/js/jquery.dataTables.min.js"></script>
 	<script src="~/js/dataTables.bootstrap5.min.js"></script>
-	<link href="~/css/toastr.min.css" rel="stylesheet" />
-	<script src="~/js/toastr.min.js"></script>
 
 	<script>
 		$(document).ready(function() {

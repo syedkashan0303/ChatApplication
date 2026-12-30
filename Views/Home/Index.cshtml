@@ -1,5 +1,23 @@
 @model RoleViewModel
 
+@{
+    ViewData["Title"] = "Chat";
+    ViewData["BodyClass"] = "chat-page";
+    ViewData["FullWidth"] = true;
+}
+
+@section SidebarToggle {
+    <button type="button"
+            id="sidebarToggleBtn"
+            class="sidebar-toggle-btn"
+            title="Show / Hide side menu"
+            aria-label="Toggle side menu"
+            aria-controls="chatSidebar"
+            aria-expanded="true">
+        <i class="fa-solid fa-bars" aria-hidden="true"></i>
+    </button>
+}
+
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
 
@@ -98,7 +116,9 @@
     }
 
     .d-flex.customClassContent {
-        justify-content: space-between;
+        justify-content: flex-start;
+        align-items: flex-start;
+        gap: 10px;
         width: 100%;
     }
 
@@ -190,6 +210,18 @@
             border-radius: 4px;
         }
 
+    .ArbabTheme .custom-scroll {
+        scrollbar-color: #3d485c #151b24;
+    }
+
+        .ArbabTheme .custom-scroll::-webkit-scrollbar-track {
+            background: #151b24;
+        }
+
+        .ArbabTheme .custom-scroll::-webkit-scrollbar-thumb {
+            background-color: #3d485c;
+        }
+
     .letter-avatar {
         width: 35px;
         height: 35px;
@@ -242,7 +274,7 @@
         margin-bottom: 5px !important;
     }
 
-    /* Modern chat workspace refinements */
+    /* Modern responsive chat workspace */
     .chat-workspace {
         --chat-accent: #356bdb;
         --chat-ink: #17243b;
@@ -250,39 +282,100 @@
         --chat-border: #e5eaf2;
         --chat-surface: #fff;
         --chat-canvas: #f3f6fb;
-        max-width: 1680px;
+        --sidebar-width: 300px;
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        max-width: 1920px;
         margin: 0 auto;
-        padding: 18px !important;
+        padding: 12px 14px !important;
+        display: flex;
+        flex-direction: column;
     }
 
-    .chat-workspace > .row,
-    .chat-workspace > .row > .col-md-12.row {
-        margin: 0;
+    .chat-workspace-shell {
+        flex: 1 1 auto;
+        min-height: 0;
         width: 100%;
+        display: flex;
+        align-items: stretch;
+        gap: 14px;
+        position: relative;
+    }
+
+    .chat-sidebar-col {
+        width: var(--sidebar-width);
+        flex: 0 0 var(--sidebar-width);
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        transition: width 0.25s ease, flex-basis 0.25s ease, opacity 0.2s ease, margin 0.25s ease;
+    }
+
+    .chat-main-col {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .sidebar-backdrop {
+        display: none;
+    }
+
+    .sidebar-close-btn {
+        display: none;
+        border: none;
+        background: transparent;
+        color: var(--chat-ink);
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+        cursor: pointer;
+    }
+
+    .sidebar-close-btn:hover {
+        background: rgba(0, 0, 0, 0.06);
+    }
+
+    .ArbabTheme .sidebar-close-btn:hover {
+        background: rgba(255, 255, 255, 0.12);
     }
 
     .chat-workspace .SideBar,
-    .chat-workspace .ChatRoom > .card {
-        height: calc(100dvh - 116px);
-        min-height: 520px;
+    .chat-workspace .ChatRoom > .card,
+    .chat-workspace .arylogo-card {
+        flex: 1 1 auto;
+        height: 100%;
+        min-height: 0;
         border: 1px solid var(--chat-border) !important;
-        border-radius: 18px !important;
+        border-radius: 16px !important;
         overflow: hidden;
-        box-shadow: 0 12px 38px rgba(29, 48, 82, .08) !important;
+        box-shadow: 0 10px 30px rgba(29, 48, 82, .08) !important;
     }
 
     .chat-workspace .SideBar {
         background: var(--chat-surface);
         color: var(--chat-ink);
+        display: flex;
+        flex-direction: column;
     }
 
     .chat-workspace .SideBar .card-header,
     .chat-workspace .ChatRoom > .card > .card-header {
+        flex: 0 0 auto;
         height: auto;
-        min-height: 68px;
+        min-height: 58px;
         display: flex;
         align-items: center;
-        padding: 16px 20px;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 12px 16px;
         background: var(--chat-surface) !important;
         color: var(--chat-ink) !important;
         border-bottom: 1px solid var(--chat-border) !important;
@@ -290,20 +383,25 @@
 
     .chat-workspace .SideBar .card-header a {
         color: var(--chat-ink) !important;
-        font-size: 1.05rem;
+        font-size: 1.02rem;
         font-weight: 700;
+        white-space: nowrap;
     }
 
     .chat-workspace .SideBar .card-body {
+        flex: 1 1 auto;
         height: auto !important;
         min-height: 0;
-        padding: 16px !important;
+        padding: 12px !important;
+        display: flex;
+        flex-direction: column;
     }
 
     .chat-workspace #searchBar {
-        min-height: 44px;
-        border-radius: 12px !important;
+        min-height: 42px;
+        border-radius: 0 12px 12px 0 !important;
         border: 1px solid var(--chat-border) !important;
+        border-left: 0 !important;
         background: var(--chat-canvas);
         box-shadow: none;
     }
@@ -314,12 +412,58 @@
         background: var(--chat-canvas) !important;
     }
 
+    .chat-workspace #groupList {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: auto !important;
+        margin-bottom: 0;
+        padding-right: 2px;
+        overflow-y: auto;
+    }
+
+    .chat-workspace #groupList li.list-separator {
+        background-color: #a80029;
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.92rem;
+        padding: 6px 12px;
+        border-radius: 8px;
+        margin: 4px 0 8px;
+        list-style: none;
+    }
+
     .chat-workspace .group-item {
-        min-height: 54px;
-        margin-bottom: 5px;
-        padding: 9px 10px !important;
+        min-height: 50px;
+        margin-bottom: 4px !important;
+        padding: 8px 10px !important;
         border-radius: 12px;
         color: var(--chat-ink);
+        gap: 8px;
+        flex-wrap: nowrap;
+    }
+
+    .chat-workspace .group-item .letter-avatar {
+        flex: 0 0 35px;
+        margin-right: 0 !important;
+    }
+
+    .chat-workspace .group-item .room-item-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.94rem;
+    }
+
+    .chat-workspace .group-item .badge {
+        flex: 0 0 auto;
+        margin-left: 0 !important;
+    }
+
+    .chat-workspace .group-item .pin-btn {
+        flex: 0 0 auto;
+        margin-left: 0 !important;
     }
 
     .chat-workspace .SideBar .group-item:hover,
@@ -331,14 +475,19 @@
     }
 
     .chat-workspace .ChatRoom {
-        padding: 0 0 0 16px !important;
+        flex: 1 1 auto;
+        min-height: 0;
+        padding: 0 !important;
+        display: flex;
+        flex-direction: column;
     }
 
     .chat-workspace .ChatRoom > .card {
         display: flex;
         flex-direction: column;
-        margin-bottom: 12px;
+        margin-bottom: 0;
         background: var(--chat-surface);
+        border-radius: 16px 16px 0 0 !important;
     }
 
     .chat-workspace .ChatRoom > .card > .card-header {
@@ -346,85 +495,109 @@
     }
 
     .chat-workspace .chatheader {
+        display: flex;
         align-items: center;
+        justify-content: space-between;
+        gap: 10px;
         width: 100%;
         margin: 0;
     }
 
+    .chat-workspace .chatheader-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .chat-workspace .chatheader-controls {
+        flex: 0 0 auto;
+    }
+
     .chat-workspace #roomName {
         color: var(--chat-ink);
-        font-size: 1.05rem;
+        font-size: 1rem;
     }
 
     .chat-workspace #fontSizeDropdown {
         border-color: var(--chat-border);
         border-radius: 10px;
         color: var(--chat-ink);
+        min-width: 70px;
+        white-space: nowrap;
     }
 
     .chat-workspace .ChatRoom > .card > .card-footer {
         flex: 1 1 auto;
         min-height: 0;
-        padding: 18px clamp(12px, 3vw, 32px) !important;
+        height: auto !important;
+        padding: 14px clamp(10px, 2.5vw, 28px) !important;
         border: 0 !important;
         border-radius: 0 !important;
         background: var(--chat-canvas) !important;
+        overflow-y: auto;
+        overflow-x: hidden;
     }
 
-    .chat-workspace .ChatRoom > .card-body {
+    .chat-workspace .ChatRoom > .card-body.chat-composer {
         flex: 0 0 auto;
         display: flex;
         align-items: flex-end;
-        gap: 12px;
+        gap: 10px;
         margin: 0;
-        padding: 12px 0 0 !important;
+        padding: 10px 12px !important;
+        background: var(--chat-surface);
+        border: 1px solid var(--chat-border);
+        border-top: 0;
+        border-radius: 0 0 16px 16px;
+        box-shadow: 0 10px 26px rgba(29, 48, 82, .06);
     }
 
-    .chat-workspace .ChatRoom > .card-body > [class*="col-"] {
-        width: auto;
-        padding: 0;
-    }
-
-    .chat-workspace .ChatRoom > .card-body > [class*="col-"]:first-child {
+    .chat-workspace .chat-composer-input-wrap {
         flex: 1 1 auto;
         min-width: 0;
     }
 
-    .chat-workspace .ChatRoom > .card-body > [class*="col-"]:last-child {
+    .chat-workspace .chat-composer-send-wrap {
         flex: 0 0 auto;
+        display: flex;
+        align-items: flex-end;
     }
 
     .chat-workspace .ChatRoom .card-body textarea#chatMessage {
         width: 100%;
-        min-height: 52px;
-        max-height: 160px;
+        min-height: 48px;
+        max-height: 150px;
         margin: 0;
-        padding: 13px 72px 13px 16px;
+        padding: 11px 64px 11px 14px;
         border: 1px solid var(--chat-border);
-        border-radius: 14px;
-        background: var(--chat-surface);
+        border-radius: 12px;
+        background: var(--chat-canvas);
         color: var(--chat-ink);
         resize: vertical;
     }
 
     .chat-workspace .TextareaBox i {
-        top: 17px;
-        right: 40px;
+        top: 15px;
+        right: 36px;
         color: var(--chat-muted);
+        cursor: pointer;
     }
 
     .chat-workspace .TextareaBox i:last-child {
-        right: 15px;
+        right: 12px;
     }
 
     .chat-workspace button#sendMessage {
         min-height: 48px;
-        padding: 0 22px;
+        padding: 0 20px;
         border-radius: 12px;
         background: var(--chat-accent) !important;
         border-color: var(--chat-accent) !important;
         color: #fff !important;
         font-weight: 600;
+        white-space: nowrap;
     }
 
     .chat-workspace button#sendMessage:hover {
@@ -435,18 +608,89 @@
     .chat-workspace #messagesList > li {
         padding-top: 5px;
         padding-bottom: 5px;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .chat-workspace .msg-user-info {
+        min-width: 110px;
+        max-width: 165px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        text-align: right;
+        align-items: flex-end;
+        flex-shrink: 0;
+        margin-left: 0 !important;
+    }
+
+    .chat-workspace .msg-user-info small {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .chat-workspace .customClassContent.flex-row .msg-user-info {
+        text-align: left;
+        align-items: flex-start;
+    }
+
+    .chat-workspace .msg-bubble {
+        max-width: 85%;
+        min-width: 32%;
+        word-break: break-word;
+        overflow-wrap: anywhere;
     }
 
     .chat-workspace .msg-custom {
-        padding: 10px 14px 28px !important;
+        padding: 10px 14px 30px !important;
         border-radius: 16px !important;
         box-shadow: 0 2px 8px rgba(28, 43, 68, .06);
     }
 
     .chat-workspace .arylogo {
-        padding-left: 16px !important;
+        flex: 1 1 auto;
+        min-height: 0;
+        padding: 0 !important;
+        display: flex;
+        flex-direction: column;
     }
 
+    .chat-workspace .arylogo-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        text-align: center;
+        background: var(--chat-surface);
+        gap: 16px;
+    }
+
+    .chat-workspace .arylogo-card img {
+        max-width: min(560px, 88%);
+        max-height: 56vh;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 12px;
+    }
+
+    .chat-workspace .open-chats-btn {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        border-radius: 12px;
+        padding: 10px 20px;
+        font-weight: 600;
+    }
+
+    .chat-workspace.sidebar-collapsed .open-chats-btn {
+        display: inline-flex;
+    }
+
+    /* Dark Theme overrides */
     .ArbabTheme .chat-workspace {
         --chat-ink: #edf2fb;
         --chat-muted: #a4afc2;
@@ -456,13 +700,18 @@
     }
 
     .ArbabTheme .chat-workspace .SideBar,
-    .ArbabTheme .chat-workspace .ChatRoom > .card {
+    .ArbabTheme .chat-workspace .ChatRoom > .card,
+    .ArbabTheme .chat-workspace .arylogo-card {
         background: var(--chat-surface) !important;
     }
 
     .ArbabTheme .chat-workspace .SideBar .card-header,
     .ArbabTheme .chat-workspace .ChatRoom > .card > .card-header {
         background: var(--chat-surface) !important;
+        color: var(--chat-ink) !important;
+    }
+
+    .ArbabTheme .chat-workspace .SideBar .card-header a {
         color: var(--chat-ink) !important;
     }
 
@@ -488,56 +737,221 @@
         background: var(--chat-canvas) !important;
     }
 
+    .ArbabTheme .chat-workspace .ChatRoom > .card-body.chat-composer {
+        background: var(--chat-surface) !important;
+        border-color: var(--chat-border) !important;
+    }
+
     .ArbabTheme .chat-workspace .ChatRoom .card-body textarea#chatMessage {
         background: #151b24 !important;
         border-color: var(--chat-border) !important;
         color: var(--chat-ink) !important;
     }
 
-    @@media (max-width: 767.98px) {
+    .ArbabTheme .chat-workspace .sidebar-close-btn {
+        color: var(--chat-ink);
+    }
+
+    /* Desktop wide (>= 1280px) */
+    @@media (min-width: 1280px) {
         .chat-workspace {
-            padding: 10px !important;
+            --sidebar-width: 320px;
+        }
+    }
+
+    /* Desktop & Tablet Landscape (>= 992px): collapsible split sidebar */
+    @@media (min-width: 992px) {
+        .chat-workspace.sidebar-collapsed .chat-workspace-shell {
+            gap: 0;
         }
 
-        .chat-workspace > .row > .col-md-12.row {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
+        .chat-workspace.sidebar-collapsed .chat-sidebar-col {
+            width: 0;
+            flex-basis: 0;
+            opacity: 0;
+            overflow: hidden;
+            pointer-events: none;
         }
 
-        .chat-workspace > .row > .col-md-12.row > .col-md-2,
-        .chat-workspace > .row > .col-md-12.row > .chatsection,
-        .chat-workspace > .row > .col-md-12.row > .arylogo {
-            width: 100%;
-            max-width: 100%;
-            padding: 0 !important;
+        .chat-workspace.sidebar-collapsed .SideBar {
+            border-width: 0 !important;
+            box-shadow: none !important;
+        }
+    }
+
+    /* Tablet Portrait & Mobile (< 992px): off-canvas slide-over drawer */
+    @@media (max-width: 991.98px) {
+        .chat-workspace {
+            padding: 8px 10px !important;
+        }
+
+        .chat-workspace .chat-sidebar-col {
+            position: fixed;
+            top: var(--app-header-height);
+            left: 0;
+            bottom: 0;
+            width: min(320px, 86vw);
+            max-width: 100vw;
+            z-index: 1045;
+            transform: translateX(-105%);
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+            box-shadow: none;
+        }
+
+        .chat-workspace.sidebar-open .chat-sidebar-col {
+            transform: translateX(0);
+            box-shadow: 8px 0 32px rgba(0, 0, 0, 0.28);
         }
 
         .chat-workspace .SideBar {
-            height: 34dvh;
-            min-height: 190px;
+            border-radius: 0 16px 16px 0 !important;
+            border-left: 0 !important;
         }
 
-        .chat-workspace .SideBar .card-body {
-            padding: 10px !important;
+        .sidebar-close-btn {
+            display: inline-flex;
         }
 
-        .chat-workspace #groupList {
-            height: auto !important;
-            min-height: 70px;
+        .sidebar-backdrop {
+            display: block;
+            position: fixed;
+            top: var(--app-header-height);
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(2px);
+            z-index: 1040;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
         }
 
-        .chat-workspace .ChatRoom {
-            padding: 0 !important;
+        .chat-workspace.sidebar-open .sidebar-backdrop {
+            opacity: 1;
+            pointer-events: auto;
         }
 
-        .chat-workspace .ChatRoom > .card {
-            height: calc(100dvh - 430px);
-            min-height: 260px;
+        .chat-workspace .open-chats-btn {
+            display: inline-flex;
         }
 
-        .chat-workspace .ChatRoom > .card-body {
+        .chat-workspace .msg-user-info {
+            min-width: 88px;
+            max-width: 130px;
+        }
+    }
+
+    /* Mobile (< 768px): full-width readable bubbles & compact composer */
+    @@media (max-width: 767.98px) {
+        .chat-workspace {
+            padding: 6px !important;
+        }
+
+        .chat-workspace .ChatRoom > .card,
+        .chat-workspace .arylogo-card {
+            border-radius: 12px 12px 0 0 !important;
+        }
+
+        .chat-workspace .arylogo-card {
+            border-radius: 12px !important;
+            padding: 18px;
+        }
+
+        .chat-workspace .ChatRoom > .card > .card-header {
+            min-height: 50px;
+            padding: 8px 12px;
+        }
+
+        .chat-workspace #roomName {
+            font-size: 0.94rem;
+        }
+
+        .chat-workspace .ChatRoom > .card > .card-footer {
+            padding: 10px 8px !important;
+        }
+
+        .chat-workspace .ChatRoom > .card-body.chat-composer {
             gap: 8px;
+            padding: 8px !important;
+            border-radius: 0 0 12px 12px;
+        }
+
+        .chat-workspace .ChatRoom .card-body textarea#chatMessage {
+            padding: 10px 58px 10px 12px;
+            min-height: 44px;
+            font-size: 16px;
+        }
+
+        .chat-workspace button#sendMessage {
+            min-height: 44px;
+            padding: 0 14px;
+            font-size: 0.92rem;
+        }
+
+        .chat-workspace .customClassContent {
+            flex-direction: column !important;
+            align-items: flex-start;
+            gap: 4px;
+        }
+
+        .chat-workspace .customClassContent.text-end {
+            align-items: flex-end;
+            text-align: right;
+        }
+
+        .chat-workspace .customClassContent .msg-user-info {
+            order: -1;
+            flex-direction: row;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            max-width: 100%;
+            margin-left: 0 !important;
+            text-align: left;
+        }
+
+        .chat-workspace .customClassContent.text-end .msg-user-info {
+            flex-direction: row-reverse;
+            text-align: right;
+        }
+
+        .chat-workspace .msg-user-info .UserIcon {
+            width: 24px;
+            height: 24px;
+            line-height: 24px;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .chat-workspace .msg-user-info .UserName {
+            display: none !important;
+        }
+
+        .chat-workspace .msg-user-info small {
+            font-size: 0.72rem;
+            line-height: 1.2;
+        }
+
+        .chat-workspace .msg-bubble {
+            max-width: 94%;
+            min-width: 48%;
+        }
+
+        .chat-workspace .msg-custom {
+            padding: 8px 12px 28px !important;
+            border-radius: 14px !important;
+        }
+    }
+
+    @@media (max-width: 420px) {
+        .chat-workspace .msg-bubble {
+            max-width: 98%;
+            min-width: 55%;
+        }
+
+        .chat-workspace button#sendMessage .send-label {
+            display: none;
         }
 
         .chat-workspace button#sendMessage {
@@ -900,36 +1314,38 @@
 </style>
 
 
-<div class="container chat-workspace" style="padding: 0;">
-    <div class="row justify-content-center">
+<div id="chatWorkspace" class="chat-workspace">
+    <div class="chat-workspace-shell">
+        <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
-        <div class="col-md-12 row">
+        <aside id="chatSidebar" class="chat-sidebar-col" aria-label="Groups and Users">
+            <div class="SideBar card shadow-lg border-0 rounded-4">
+                <div class="card-header bg-gradient bg-primary text-white rounded-top-4">
+                    <a asp-area="" asp-controller="Home" asp-action="Index">
+                        <strong><i class="bi bi-house-door-fill me-1"></i>Home</strong>
+                    </a>
+                    <button type="button" id="sidebarCloseBtn" class="sidebar-close-btn" aria-label="Close side menu" title="Close menu">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
 
-            <div class="col-md-2" style="padding: 0; max-height:100%;">
-                <div class="SideBar card shadow-lg border-0 h-100 rounded-4">
-                    <div class="card-header bg-gradient bg-primary text-white rounded-top-4">
-                        <a asp-area="" asp-controller="Home" asp-action="Index">
-                            <strong><i class="bi bi-house-door-fill me-1"></i>Home</strong>
-                        </a>
+                <div class="card-body p-3 d-flex flex-column">
+                    <!-- Search Bar -->
+                    <div class="input-group mb-3">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="bi bi-search text-muted"></i>
+                        </span>
+                        <input type="text" id="searchBar" class="form-control border-start-0" placeholder="Search Groups & Users" onkeyup="filterGroups()">
                     </div>
-
-                    <div class="card-body p-3 d-flex flex-column" style="height: calc(100vh - 150px);">
-                        <!-- Search Bar -->
-                        <div class="input-group mb-3">
-                            <span class="input-group-text bg-white border-end-0">
-                                <i class="bi bi-search text-muted"></i>
-                            </span>
-                            <input type="text" id="searchBar" class="form-control border-start-0" placeholder="Search Groups" onkeyup="filterGroups()">
-                        </div>
-                        @* <ul id="groupList" class="list-group flex-grow-1 overflow-auto custom-scroll"> *@
-                        <ul id="groupList" class="list-group flex-grow-1 overflow-auto custom-scroll" style="height: 400px;">
-                            <!-- Rooms will be appended here dynamically -->
-                        </ul>
-                    </div>
+                    <ul id="groupList" class="list-group flex-grow-1 overflow-auto custom-scroll">
+                        <!-- Rooms will be appended here dynamically -->
+                    </ul>
                 </div>
             </div>
+        </aside>
 
-            <div class="col-md-10 chatsection ChatRoom" style="display:none ; padding : 0px;">
+        <section class="chat-main-col">
+            <div class="chatsection ChatRoom" style="display:none;">
                 <input type="hidden" value="" id="hiddenRoomName" disabled />
                 <input type="hidden" value="" id="hiddenRoomid" disabled />
                 <input type="hidden" value="" id="isGroup" disabled />
@@ -937,12 +1353,12 @@
 
                 <div class="card">
                     <div class="card-header bg-primary text-white">
-                        <div class="chatheader row">
-                            <div class="col-md-6">
+                        <div class="chatheader">
+                            <div class="chatheader-title">
                                 <strong>Room</strong> <strong id="roomName"></strong>
                             </div>
-                            <div class="col-md-6 text-end">
-                                <select id="fontSizeDropdown" class="form-select form-select-sm w-auto d-inline-block">
+                            <div class="chatheader-controls">
+                                <select id="fontSizeDropdown" class="form-select form-select-sm w-auto d-inline-block" aria-label="Font size">
                                     <option value="9">9</option>
                                     <option value="14">14</option>
                                     <option value="16">16</option>
@@ -956,20 +1372,17 @@
                         </div>
                     </div>
 
-
-
-                    <div class="card-footer" style="overflow-y: auto; background: #E6EAEA; border: 1px #c3c3c3 solid; border-radius: 0px 0px 5px 5px; height: 100%;">
+                    <div class="card-footer" style="overflow-y: auto; background: #E6EAEA;">
                         <ul id="messagesList" class="list-group list-group-flush"></ul>
                     </div>
                 </div>
 
-                <div class="card-body row">
-
-                    <div class="col-md-11">
+                <div class="card-body chat-composer">
+                    <div class="chat-composer-input-wrap">
                         <div id="replyComposer" class="reply-composer d-none">
                             <div class="reply-composer-label">Replying to</div>
                             <div class="reply-composer-card">
-                                <div class="flex-grow-1">
+                                <div class="flex-grow-1" style="min-width: 0;">
                                     <div class="reply-composer-user" id="replyPreviewUser"></div>
                                     <div class="reply-composer-text" id="replyPreviewText"></div>
                                 </div>
@@ -979,26 +1392,32 @@
                             </div>
                         </div>
 
-                        <div class="col-sm-12 TextareaBox">
+                        <div class="TextareaBox">
                             <textarea class="form-control chatMessage" id="chatMessage" rows="2" placeholder="Type your message here..." style="height: 50px;"></textarea>
-                            <i class="fa-solid fa-align-right" id="alignRight"></i>
-                            <i class="fa-solid fa-align-left" id="alignLeft"></i>
+                            <i class="fa-solid fa-align-right" id="alignRight" title="Align Right (RTL)"></i>
+                            <i class="fa-solid fa-align-left" id="alignLeft" title="Align Left (LTR)"></i>
                         </div>
                     </div>
 
-                    <div class="col-md-1" style="display: flex;flex-direction: column-reverse;">
-                        <button type="button" class="btn btn-success" id="sendMessage" aria-label="Send Message">Send</button>
+                    <div class="chat-composer-send-wrap">
+                        <button type="button" class="btn btn-success" id="sendMessage" aria-label="Send Message">
+                            <i class="fa-solid fa-paper-plane me-1 d-sm-none" aria-hidden="true"></i>
+                            <span class="send-label">Send</span>
+                        </button>
                     </div>
                 </div>
-
             </div>
 
-            <div class="col-md-10 arylogo" style="padding-left : 0px;">
-                <img src="~/Images/arynewslogo.png" style="width: 100%;" alt="Italian Trulli">
+            <div class="arylogo">
+                <div class="arylogo-card card border-0">
+                    <img src="~/Images/arynewslogo.png" alt="ARY News Chat">
+                    <button type="button" class="btn btn-primary open-chats-btn" id="openChatsWelcomeBtn">
+                        <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                        <span>Open Chats</span>
+                    </button>
+                </div>
             </div>
-
-        </div>
-
+        </section>
     </div>
 </div>
 
@@ -1719,11 +2138,106 @@
         });
 
     // ==========================
+    // ✅ RESPONSIVE SIDEBAR TOGGLE (Hamburger)
+    // ==========================
+    const SIDEBAR_STORAGE_KEY = "chatSidebarCollapsed";
+    const DESKTOP_BREAKPOINT = 992;
+
+    function isDesktopViewport() {
+        return window.innerWidth >= DESKTOP_BREAKPOINT;
+    }
+
+    function updateSidebarToggleAria() {
+        const $workspace = $("#chatWorkspace");
+        const $btn = $("#sidebarToggleBtn");
+        if (!$btn.length) return;
+
+        const isVisible = isDesktopViewport()
+            ? !$workspace.hasClass("sidebar-collapsed")
+            : $workspace.hasClass("sidebar-open");
+
+        $btn.attr("aria-expanded", isVisible ? "true" : "false");
+        $btn.attr("title", isVisible ? "Hide side menu" : "Show side menu");
+    }
+
+    function setSidebarState(show) {
+        const $workspace = $("#chatWorkspace");
+        if (isDesktopViewport()) {
+            $workspace.removeClass("sidebar-open");
+            $workspace.toggleClass("sidebar-collapsed", !show);
+            try {
+                localStorage.setItem(SIDEBAR_STORAGE_KEY, show ? "0" : "1");
+            } catch (e) { /* storage unavailable */ }
+        } else {
+            $workspace.removeClass("sidebar-collapsed");
+            $workspace.toggleClass("sidebar-open", show);
+        }
+        updateSidebarToggleAria();
+    }
+
+    function toggleSidebar() {
+        const $workspace = $("#chatWorkspace");
+        if (isDesktopViewport()) {
+            setSidebarState($workspace.hasClass("sidebar-collapsed"));
+        } else {
+            setSidebarState(!$workspace.hasClass("sidebar-open"));
+        }
+    }
+
+    function initSidebar() {
+        if (isDesktopViewport()) {
+            let collapsed = false;
+            try {
+                collapsed = localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
+            } catch (e) { /* storage unavailable */ }
+            setSidebarState(!collapsed);
+        } else {
+            // Show the chat list drawer initially on mobile/tablet when no chat is selected yet
+            setSidebarState(!currentRoom);
+        }
+    }
+
+    // ==========================
     // ✅ DOCUMENT READY
     // ==========================
     $(document).ready(function () {
 
         requestNotificationPermission();
+        initSidebar();
+
+        $(document).on("click", "#sidebarToggleBtn", function () {
+            toggleSidebar();
+        });
+
+        $(document).on("click", "#sidebarCloseBtn, #sidebarBackdrop", function () {
+            setSidebarState(false);
+        });
+
+        $(document).on("click", "#openChatsWelcomeBtn", function () {
+            setSidebarState(true);
+        });
+
+        $(document).on("keydown", function (e) {
+            if (e.key === "Escape" && !isDesktopViewport() && $("#chatWorkspace").hasClass("sidebar-open")) {
+                setSidebarState(false);
+            }
+        });
+
+        let lastIsDesktop = isDesktopViewport();
+        $(window).on("resize", function () {
+            const nowDesktop = isDesktopViewport();
+            if (nowDesktop !== lastIsDesktop) {
+                lastIsDesktop = nowDesktop;
+                if (nowDesktop) {
+                    let collapsed = false;
+                    try { collapsed = localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1"; } catch (e) { }
+                    setSidebarState(!collapsed);
+                } else {
+                    $("#chatWorkspace").removeClass("sidebar-collapsed sidebar-open");
+                    updateSidebarToggleAria();
+                }
+            }
+        });
 
         $('#chatMessage').css('direction', 'rtl');
 
@@ -1838,12 +2352,12 @@
                     let firstLetter = room.name.charAt(0).toUpperCase();
 
                     if (room.isRoom && !hasGroupHeader) {
-                        groupList.append(`<li class="list-separator" style="background-color: #a80029;font-weight: bold;font-size: large;">Groups</li>`);
+                        groupList.append(`<li class="list-separator">Groups</li>`);
                         hasGroupHeader = true;
                     }
 
                     if (!room.isRoom && !hasUserHeader) {
-                        groupList.append(`<li class="list-separator" style="background-color: #a80029;font-weight: bold;font-size: large;">Users</li>`);
+                        groupList.append(`<li class="list-separator">Users</li>`);
                         hasUserHeader = true;
                     }
 
@@ -1852,9 +2366,9 @@
                         .toggleClass("pinned", room.isPinned === true)
                         .attr({ "data-room": room.name, "data-id": room.safeId, "data-isroom": room.isRoom })
                         .append(
-                            $("<div>").addClass("letter-avatar d-flex align-items-center justify-content-center me-2").text(firstLetter),
-                            $("<span>").text(room.name),
-                            $("<span>").attr("id", "unread-count-" + room.safeId).addClass("badge bg-danger ms-2").css("display", "none"),
+                            $("<div>").addClass("letter-avatar d-flex align-items-center justify-content-center").text(firstLetter),
+                            $("<span>").addClass("room-item-name").attr("title", room.name).text(room.name),
+                            $("<span>").attr("id", "unread-count-" + room.safeId).addClass("badge bg-danger").css("display", "none"),
                             $("<button>").attr({ type: "button", title: room.isPinned ? "Unpin chat" : "Pin chat" }).addClass("pin-btn ms-auto")
                                 .html('<i class="fa-solid fa-thumbtack"></i>')
                         );
@@ -1935,6 +2449,11 @@
 
         $('.chatsection').show();
         $('.arylogo').hide();
+
+        // Auto-close drawer on mobile/tablet after picking a chat
+        if (!isDesktopViewport()) {
+            setSidebarState(false);
+        }
 
         // Leave previous room
         if (currentRoom) {
@@ -2119,15 +2638,7 @@
         var mainMessageText = isDeletedMessage ? "Message deleted" : decodedMessage;
 
         var userInfo = $("<div>")
-            .addClass("d-flex ms-2")
-            .css({
-                "min-width": "120px",
-                "position": "relative",
-                "display": "flex",
-                "flex-direction": "column",
-                "text-align": "right",
-                "align-items": "flex-end"
-            })
+            .addClass("d-flex msg-user-info")
             .append(
                 $("<span>").addClass("fw-semibold UserIcon").text(userName[0]),
                 $("<span>").addClass("fw-semibold UserName").text(userName),
@@ -2136,11 +2647,9 @@
             );
 
         var bubble = $("<div>")
-            .addClass("msg-custom rounded px-3 py-2 position-relative")
+            .addClass("msg-custom msg-bubble rounded px-3 py-2 position-relative")
             .addClass(isOwnMessage ? "text-white msg" : "text-dark msg")
             .css({
-                "max-width": "85%",
-                "min-width": "40%",
                 "background-color": isOwnMessage ? "#f5f5f5" : "#303d4f"
             })
             .attr("data-message-id", messageId);

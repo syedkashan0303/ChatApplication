@@ -90,6 +90,8 @@
         border-radius: 10px;
         padding: 20px;
         margin-bottom: 20px;
+        min-width: 0;
+        max-width: 100%;
     }
 
     .section-title {
@@ -163,7 +165,7 @@
 
     /* ---- application control ---- */
     .ctl-row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
-    .ctl-mem { min-width: 260px; flex: 1 1 260px; }
+    .ctl-mem { min-width: min(260px, 100%); flex: 1 1 260px; }
     .ctl-actions { flex: 2 1 320px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .ctl-help { flex-basis: 100%; line-height: 1.5; }
     .btn-restart { background: #92400e; border-color: #d97706; color: #fff; }
@@ -252,14 +254,16 @@
     .kind-Opened { background: #7f1d1d; color: #fecaca; }
     .kind-Resolved { background: #064e3b; color: #a7f3d0; }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 20px; }
+    .grid-2 > .section-card { min-width: 0; max-width: 100%; }
 
     @@media (max-width: 600px) {
         .grid-2 { grid-template-columns: 1fr; }
-        .diag-dashboard { padding: 14px; }
+        .diag-dashboard { padding: 12px; }
+        .section-card { padding: 14px; }
     }
 
-    .scroll-box { max-height: 340px; overflow: auto; }
+    .scroll-box { max-height: 340px; overflow: auto; max-width: 100%; }
     .access-denied { background: #7f1d1d; color: #fecaca; padding: 14px; border-radius: 8px; display: none; margin-bottom: 16px; }
     .server-health-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
     .server-health-item { background: #1e2430; border: 1px solid #2d3748; border-radius: 8px; padding: 12px 14px; }

@@ -34,7 +34,7 @@
 </style>
 
 <div class="modal fade" id="userProfileModal" tabindex="-1" aria-labelledby="userProfileModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             
             <!-- Modal Header -->
@@ -126,8 +126,8 @@
                                 </div>
                             </div>
 
-                            <div class="pt-2 d-flex justify-content-end align-items-center border-top">
-                                <button type="button" class="btn btn-light px-4 me-2 border" data-bs-dismiss="modal">Cancel</button>
+                            <div class="mt-3 pt-3 d-flex flex-wrap gap-2 justify-content-end align-items-center border-top">
+                                <button type="button" class="btn btn-light px-4 border" data-bs-dismiss="modal">Cancel</button>
                                 <button type="submit" class="btn btn-primary px-4 shadow-sm" id="btnSaveProfile">
                                     <i class="fa-solid fa-check me-1"></i> Save Changes
                                 </button>
@@ -171,8 +171,8 @@
                                 </div>
                             </div>
 
-                            <div class="pt-2 d-flex justify-content-end align-items-center border-top">
-                                <button type="button" class="btn btn-light px-4 me-2 border" data-bs-dismiss="modal">Cancel</button>
+                            <div class="mt-3 pt-3 d-flex flex-wrap gap-2 justify-content-end align-items-center border-top">
+                                <button type="button" class="btn btn-light px-4 border" data-bs-dismiss="modal">Cancel</button>
                                 <button type="submit" class="btn btn-danger px-4 shadow-sm" id="btnSavePassword">
                                     <i class="fa-solid fa-key me-1"></i> Update Password
                                 </button>
@@ -194,6 +194,10 @@
             modalElement.addEventListener('show.bs.modal', function () {
                 clearProfileErrors();
                 clearPasswordErrors();
+                const detailsTab = document.getElementById('details-tab');
+                if (detailsTab && typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+                    bootstrap.Tab.getOrCreateInstance(detailsTab).show();
+                }
                 loadUserProfile();
             });
         }
