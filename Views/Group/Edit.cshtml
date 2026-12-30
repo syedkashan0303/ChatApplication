@@ -1,26 +1,46 @@
 ﻿@model SignalRMVC.Models.ChatRoom
 
 @{
-    ViewData["Title"] = "Edit";
+    ViewData["Title"] = "Edit Group";
 }
 
-<h1>Edit</h1>
-
-<h4>ChatRoom</h4>
-<hr />
-<div class="row justify-content-center">
-    <div class="col-12 col-md-8 col-lg-5">
-        <form asp-action="Edit">
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-            <input type="hidden" asp-for="Id" />
-            <div class="mb-3">
-                <label asp-for="Name" class="form-label"></label>
-                <input asp-for="Name" class="form-control" />
-                <span asp-validation-for="Name" class="text-danger"></span>
+<div class="directory-page">
+    <div class="directory-hero" style="max-width: 620px; margin-left: auto; margin-right: auto;">
+        <div class="directory-hero-left">
+            <div class="directory-hero-icon" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
+                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
             </div>
-            <div class="d-flex flex-wrap gap-2">
-                <input type="submit" value="Save" class="btn btn-primary" />
-                <a asp-action="Index" class="btn btn-outline-secondary">Back to List</a>
+            <div>
+                <h1 class="directory-title">Edit Chat Room</h1>
+                <p class="directory-subtitle">Rename this group room</p>
+            </div>
+        </div>
+        <div class="directory-hero-right">
+            <a asp-action="Index" class="btn btn-outline-secondary rounded-3 px-3">
+                <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <div class="modern-form-card" style="max-width: 620px;">
+        <form asp-action="Edit">
+            <input type="hidden" asp-for="Id" />
+            <div class="modern-form-section">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 px-3 small mb-3"></div>
+                <div class="mb-2">
+                    <label asp-for="Name" class="form-label">Room Name</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fa-regular fa-comment-dots" aria-hidden="true"></i></span>
+                        <input asp-for="Name" class="form-control" required />
+                    </div>
+                    <span asp-validation-for="Name" class="text-danger small mt-1 d-block"></span>
+                </div>
+            </div>
+            <div class="modern-form-footer">
+                <a asp-action="Index" class="btn btn-outline-secondary rounded-3 px-4">Cancel</a>
+                <button type="submit" class="btn btn-success directory-cta-btn px-4">
+                    <i class="fa-solid fa-save me-1" aria-hidden="true"></i> Save Changes
+                </button>
             </div>
         </form>
     </div>

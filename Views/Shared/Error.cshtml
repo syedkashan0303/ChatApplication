@@ -3,23 +3,31 @@
     ViewData["Title"] = "Error";
 }
 
-<h1 class="text-danger">Error.</h1>
-<h2 class="text-danger">An error occurred while processing your request.</h2>
+<div class="directory-page d-flex align-items-center justify-content-center py-3 py-md-5">
+    <div class="modern-form-card w-100" style="max-width: 560px;">
+        <div class="modern-form-section text-center py-4">
+            <div class="directory-hero-icon mx-auto mb-3" style="background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            </div>
+            <h1 class="h4 fw-bold text-danger mb-2">Something went wrong</h1>
+            <p class="small mb-3" style="color: var(--dir-muted);">An error occurred while processing your request.</p>
 
-@if (Model.ShowRequestId)
-{
-    <p>
-        <strong>Request ID:</strong> <code>@Model.RequestId</code>
-    </p>
-}
+            @if (Model.ShowRequestId)
+            {
+                <div class="p-2 px-3 rounded-3 small mb-3 d-inline-block" style="background: var(--dir-canvas); border: 1px solid var(--dir-border); color: var(--dir-ink);">
+                    <strong>Request ID:</strong> <code>@Model.RequestId</code>
+                </div>
+            }
 
-<h3>Development Mode</h3>
-<p>
-    Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
-</p>
-<p>
-    <strong>The Development environment shouldn't be enabled for deployed applications.</strong>
-    It can result in displaying sensitive information from exceptions to end users.
-    For local debugging, enable the <strong>Development</strong> environment by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
-    and restarting the app.
-</p>
+            <div class="text-start p-3 rounded-3 small mb-3" style="background: var(--dir-canvas); border: 1px solid var(--dir-border); color: var(--dir-muted);">
+                <strong class="d-block mb-1" style="color: var(--dir-ink);">Development Mode</strong>
+                Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
+                The Development environment shouldn't be enabled for deployed applications.
+            </div>
+
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary directory-cta-btn px-4">
+                <i class="fa-solid fa-house me-1" aria-hidden="true"></i> Back to Chat
+            </a>
+        </div>
+    </div>
+</div>

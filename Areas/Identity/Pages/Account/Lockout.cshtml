@@ -1,10 +1,20 @@
 ﻿@page
 @model LockoutModel
 @{
-    ViewData["Title"] = "Locked out";
+    ViewData["Title"] = "Account Locked";
 }
 
-<header>
-    <h1 class="text-danger">@ViewData["Title"]</h1>
-    <p class="text-danger">This account has been locked out, please try again later.</p>
-</header>
+<div class="directory-page d-flex align-items-center justify-content-center py-3 py-md-5" style="min-height: calc(100dvh - var(--app-header-height) - 60px);">
+    <div class="modern-form-card w-100 text-center" style="max-width: 460px;">
+        <div class="modern-form-section py-4">
+            <div class="directory-hero-icon mx-auto mb-3" style="background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);">
+                <i class="fa-solid fa-user-lock" aria-hidden="true"></i>
+            </div>
+            <h1 class="h4 fw-bold mb-2 text-danger">Account Locked Out</h1>
+            <p class="mb-4 small" style="color: var(--dir-muted);">This account has been locked out. Please try again later or contact your administrator.</p>
+            <a asp-page="./Login" class="btn btn-outline-secondary rounded-3 px-4">
+                <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Back to Login
+            </a>
+        </div>
+    </div>
+</div>

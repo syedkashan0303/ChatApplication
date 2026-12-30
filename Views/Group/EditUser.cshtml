@@ -4,157 +4,211 @@
 }
 
 <style>
-    .form-container {
-        max-width: 600px;
-        width: 100%;
-        margin: clamp(12px, 3vw, 30px) auto;
-        padding: clamp(16px, 4vw, 24px);
-        background: #fff;
-        border-radius: 12px;
-        box-shadow: 0 0 10px rgba(0,0,0,0.1);
-    }
-
-    .form-header {
-        border-bottom: 1px solid #eee;
-        padding-bottom: 15px;
-        margin-bottom: 20px;
+    .dir-hero-icon-edit {
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+        box-shadow: 0 6px 16px rgba(217, 119, 6, 0.28) !important;
     }
 
     .required-field::after {
         content: " *";
-        color: red;
+        color: #ef4444;
     }
 
-    .password-input-wrap {
-        position: relative;
+    .pw-match-hint {
+        font-size: 0.78rem;
+        margin-top: 5px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
     }
 
-    .password-input-wrap .form-control {
-        padding-right: 2.5rem;
-    }
-
-    .password-toggle {
-        cursor: pointer;
-        position: absolute;
-        right: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        color: #6c757d;
-        z-index: 5;
-    }
-
-    .ArbabTheme .form-header {
-        border-bottom-color: rgba(255, 255, 255, 0.14);
-    }
-
-    .ArbabTheme .password-toggle {
-        color: #cbd5e1;
+    .readonly-pill {
+        font-size: 0.68rem;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--dir-canvas);
+        color: var(--dir-muted);
+        border: 1px solid var(--dir-border);
+        font-weight: 600;
     }
 </style>
 
-<div class="form-container">
-    <div class="form-header">
-        <h2 class="h4 mb-0"><i class="fas fa-user-edit me-2"></i>Edit User</h2>
+<div class="directory-page">
+    <div class="directory-hero" style="max-width: 780px; margin-left: auto; margin-right: auto;">
+        <div class="directory-hero-left">
+            <div class="directory-hero-icon dir-hero-icon-edit">
+                <i class="fas fa-user-edit" aria-hidden="true"></i>
+            </div>
+            <div>
+                <h1 class="directory-title">Edit User</h1>
+                <p class="directory-subtitle">Update profile details, phone number, role, or reset password</p>
+            </div>
+        </div>
+        <div class="directory-hero-right">
+            <a asp-action="UserList" asp-controller="Group" class="btn btn-outline-secondary rounded-3 px-3">
+                <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Back to Users
+            </a>
+        </div>
     </div>
 
-    <form id="editUserForm" asp-action="EditUser" asp-controller="Group" method="post">
-        <!-- Hidden Id Field -->
-        <input type="hidden" asp-for="Id" />
+    <div class="modern-form-card">
+        <form id="editUserForm" asp-action="EditUser" asp-controller="Group" method="post">
+            <input type="hidden" asp-for="Id" />
 
-        <!-- Name Field -->
-        <div class="mb-3">
-            <label asp-for="UserName" class="form-label required-field">Full Name</label>
-            <input type="text" class="form-control" asp-for="UserName" required>
-            <span asp-validation-for="UserName" class="text-danger"></span>
-        </div>
+            <!-- Section 1: Account Information -->
+            <div class="modern-form-section">
+                <div class="modern-section-label">
+                    <i class="fa-solid fa-id-card" aria-hidden="true"></i>
+                    <span>Account Information</span>
+                </div>
 
-        <!-- Email Field -->
-        <div class="mb-3">
-            <label asp-for="Email" class="form-label required-field">Email Address</label>
-            <input type="email" class="form-control" asp-for="Email" disabled>
-            <span asp-validation-for="Email" class="text-danger"></span>
-        </div>
+                @Html.ValidationSummary(true, "", new { @class = "alert alert-danger py-2 px-3 small mb-3" })
 
-        <div class="mb-3">
-            <label asp-for="PhoneNumber" class="form-label required-field">Phone Number</label>
-            <input type="text" class="form-control" asp-for="PhoneNumber" required>
-            <span asp-validation-for="PhoneNumber" class="text-danger"></span>
-        </div>
+                <div class="row g-3">
+                    <!-- Full Name -->
+                    <div class="col-12 col-md-6">
+                        <label asp-for="UserName" class="form-label required-field">Full Name</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
+                            <input type="text" class="form-control" asp-for="UserName" placeholder="Full name" required>
+                        </div>
+                        <span asp-validation-for="UserName" class="text-danger small mt-1 d-block"></span>
+                    </div>
 
-        <!-- Role Dropdown -->
-        <div class="mb-3">
-            <label asp-for="RoleId" class="form-label required-field">User Role</label>
-            <select class="form-select" asp-for="RoleId" asp-items="Model.UserRoles" required>
-                <option value="" disabled>Select a role</option>
-            </select>
-            <span asp-validation-for="RoleId" class="text-danger"></span>
-        </div>
+                    <!-- Email (Read-Only) -->
+                    <div class="col-12 col-md-6">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label asp-for="Email" class="form-label mb-0">Email Address</label>
+                            <span class="readonly-pill"><i class="fa-solid fa-lock me-1"></i>Read-Only</span>
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-regular fa-envelope" aria-hidden="true"></i></span>
+                            <input type="email" class="form-control" asp-for="Email" disabled readonly>
+                        </div>
+                        <span asp-validation-for="Email" class="text-danger small mt-1 d-block"></span>
+                    </div>
 
-        <!-- Optional Password Field -->
-        <div class="mb-3">
-            <label asp-for="PasswordHash" class="form-label">New Password (optional)</label>
-            <div class="password-input-wrap">
-                <input type="password" data-no-pw-toggle class="form-control passtotext" asp-for="PasswordHash" id="passwordField">
-                <i class="fas fa-eye password-toggle" id="togglePassword" role="button" aria-label="Show or hide password"></i>
+                    <!-- Phone Number -->
+                    <div class="col-12 col-md-6">
+                        <label asp-for="PhoneNumber" class="form-label required-field">Phone Number</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-solid fa-phone" aria-hidden="true"></i></span>
+                            <input type="tel" class="form-control" asp-for="PhoneNumber" placeholder="e.g. 0300-1234567" maxlength="20" required>
+                        </div>
+                        <span asp-validation-for="PhoneNumber" class="text-danger small mt-1 d-block"></span>
+                    </div>
+
+                    <!-- User Role -->
+                    <div class="col-12 col-md-6">
+                        <label asp-for="RoleId" class="form-label required-field">User Role</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+                            <select class="form-select" asp-for="RoleId" asp-items="Model.UserRoles" required>
+                                <option value="" disabled>Select a role</option>
+                            </select>
+                        </div>
+                        <span asp-validation-for="RoleId" class="text-danger small mt-1 d-block"></span>
+                    </div>
+                </div>
             </div>
-            <span asp-validation-for="PasswordHash" class="text-danger"></span>
-        </div>
 
-        <!-- Confirm Password Field -->
-        <div class="mb-3">
-            <label for="ConfirmPassword" class="form-label">Confirm Password</label>
-            <input type="password" data-no-pw-toggle class="form-control passtotext" id="ConfirmPassword" name="ConfirmPassword">
-            <span id="confirmPasswordError" class="text-danger"></span>
-        </div>
+            <!-- Section 2: Optional Password Reset -->
+            <div class="modern-form-section">
+                <div class="modern-section-label">
+                    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                    <span>Change Password (Optional)</span>
+                </div>
 
-        <!-- Form Buttons -->
-        <div class="d-flex flex-wrap gap-2 justify-content-end mt-4">
-            <button type="button" class="btn btn-outline-secondary" onclick="window.history.back()">
-                <i class="fas fa-times me-1"></i> Cancel
-            </button>
-            <button type="submit" class="btn btn-success">
-                <i class="fas fa-save me-1"></i> Update User
-            </button>
-        </div>
-    </form>
+                <div class="row g-3">
+                    <!-- New Password -->
+                    <div class="col-12 col-md-6">
+                        <label asp-for="PasswordHash" class="form-label">New Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
+                            <input type="password" data-no-pw-toggle class="form-control has-pw-btn passtotext" asp-for="PasswordHash" id="passwordField" placeholder="Leave blank to keep current" autocomplete="new-password">
+                            <button type="button" class="btn btn-outline-secondary pw-toggle-group-btn" id="togglePassword" aria-label="Show or hide password">
+                                <i class="fas fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <span asp-validation-for="PasswordHash" class="text-danger small mt-1 d-block"></span>
+                    </div>
+
+                    <!-- Confirm Password -->
+                    <div class="col-12 col-md-6">
+                        <label for="ConfirmPassword" class="form-label">Confirm Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-solid fa-check-double" aria-hidden="true"></i></span>
+                            <input type="password" data-no-pw-toggle class="form-control has-pw-btn passtotext" id="ConfirmPassword" name="ConfirmPassword" placeholder="Re-enter new password" autocomplete="new-password">
+                            <button type="button" class="btn btn-outline-secondary pw-toggle-group-btn" id="toggleConfirmPassword" aria-label="Show or hide confirm password">
+                                <i class="fas fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <span id="confirmPasswordError" class="pw-match-hint text-danger"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Footer -->
+            <div class="modern-form-footer">
+                <button type="button" class="btn btn-outline-secondary rounded-3 px-4" onclick="window.history.back()">
+                    <i class="fas fa-times me-1" aria-hidden="true"></i> Cancel
+                </button>
+                <button type="submit" class="btn btn-success directory-cta-btn px-4">
+                    <i class="fas fa-save me-1" aria-hidden="true"></i> Update User
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script>
         $(document).ready(function () {
-            // Password toggle functionality
-            $('#togglePassword').on('click', function () {
-                const $passwordField = $('.passtotext');
-                const type = $passwordField.attr('type') === 'password' ? 'text' : 'password';
-                $passwordField.attr('type', type);
-                $(this).toggleClass('fa-eye fa-eye-slash');
-            });
+            function bindPwToggle(btnSelector, inputSelector) {
+                $(btnSelector).on('click', function () {
+                    const $input = $(inputSelector);
+                    const $icon = $(this).find('i');
+                    const isHidden = $input.attr('type') === 'password';
+                    $input.attr('type', isHidden ? 'text' : 'password');
+                    $icon.toggleClass('fa-eye', !isHidden).toggleClass('fa-eye-slash', isHidden);
+                });
+            }
 
-            // Confirm password validation (only if one of the password fields has value)
-            $('#editUserForm').on('submit', function (e) {
+            bindPwToggle('#togglePassword', '#passwordField');
+            bindPwToggle('#toggleConfirmPassword', '#ConfirmPassword');
+
+            function checkPasswordMatch() {
                 const password = $('#passwordField').val();
                 const confirmPassword = $('#ConfirmPassword').val();
-                const $errorElement = $('#confirmPasswordError');
+                const $hint = $('#confirmPasswordError');
 
-                if (password || confirmPassword) {
-                    if (password !== confirmPassword) {
-                        $errorElement.text('Passwords do not match');
-                        e.preventDefault();
-                    } else {
-                        $errorElement.text('');
-                    }
+                if (!password && !confirmPassword) {
+                    $hint.text('').removeClass('text-success text-danger');
+                    return true;
                 }
-            });
+                if (password !== confirmPassword) {
+                    $hint.html('<i class="fa-solid fa-circle-xmark"></i> Passwords do not match')
+                         .removeClass('text-success').addClass('text-danger');
+                    return false;
+                }
+                $hint.html('<i class="fa-solid fa-circle-check"></i> Passwords match')
+                     .removeClass('text-danger').addClass('text-success');
+                return true;
+            }
 
-            // Bootstrap-style form validation
-            $('#editUserForm').on('submit', function (event) {
-                const form = this;
-                if (!form.checkValidity()) {
-                    event.preventDefault();
-                    event.stopPropagation();
+            $('#passwordField, #ConfirmPassword').on('input', checkPasswordMatch);
+
+            $('#editUserForm').on('submit', function (e) {
+                if (!checkPasswordMatch()) {
+                    e.preventDefault();
+                    e.stopPropagation();
                 }
-                $(form).addClass('was-validated');
+                if (!this.checkValidity()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+                $(this).addClass('was-validated');
             });
         });
     </script>

@@ -343,7 +343,7 @@ namespace SignalRMVC.Controllers
                 Email = model.Email,
                 EmailConfirmed = true,
                 NormalizedEmail = model.Email,
-                PhoneNumber = "",
+                PhoneNumber = model.PhoneNumber?.Trim() ?? "",
                 TwoFactorEnabled = false,
                 LockoutEnabled = true,
                 IsDeleted = false

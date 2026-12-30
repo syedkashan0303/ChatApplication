@@ -1,6 +1,28 @@
 ﻿@{
     ViewData["Title"] = "Privacy Policy";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="directory-page">
+    <div class="directory-hero" style="max-width: 820px; margin-left: auto; margin-right: auto;">
+        <div class="directory-hero-left">
+            <div class="directory-hero-icon">
+                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+            </div>
+            <div>
+                <h1 class="directory-title">@ViewData["Title"]</h1>
+                <p class="directory-subtitle">ARY News Chat privacy and data usage information</p>
+            </div>
+        </div>
+        <div class="directory-hero-right">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary rounded-3 px-3">
+                <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Back to Chat
+            </a>
+        </div>
+    </div>
+
+    <div class="modern-form-card" style="max-width: 820px;">
+        <div class="modern-form-section">
+            <p class="mb-0" style="color: var(--dir-muted);">Use this page to detail your site's privacy policy.</p>
+        </div>
+    </div>
+</div>

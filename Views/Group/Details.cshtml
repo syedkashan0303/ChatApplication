@@ -1,24 +1,44 @@
 ﻿@model SignalRMVC.Models.ChatRoom
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Group Details";
 }
 
-<h1>Details</h1>
+<div class="directory-page">
+    <div class="directory-hero" style="max-width: 620px; margin-left: auto; margin-right: auto;">
+        <div class="directory-hero-left">
+            <div class="directory-hero-icon">
+                <i class="fa-regular fa-comment-dots" aria-hidden="true"></i>
+            </div>
+            <div>
+                <h1 class="directory-title">Room Details</h1>
+                <p class="directory-subtitle">Overview of this chat room</p>
+            </div>
+        </div>
+        <div class="directory-hero-right">
+            <a asp-action="Index" class="btn btn-outline-secondary rounded-3 px-3">
+                <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Back
+            </a>
+        </div>
+    </div>
 
-<div>
-    <h4>ChatRoom</h4>
-    <hr />
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Name)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Name)
-        </dd>
-    </dl>
-</div>
-<div>
-    <a asp-action="Edit" asp-route-id="@Model?.Id">Edit</a> |
-    <a asp-action="Index">Back to List</a>
+    <div class="modern-form-card" style="max-width: 620px;">
+        <div class="modern-form-section">
+            <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: var(--dir-canvas); border: 1px solid var(--dir-border);">
+                <div class="dir-avatar avatar-group" aria-hidden="true">
+                    @(string.IsNullOrWhiteSpace(Model?.Name) ? "G" : Model.Name.Trim().Substring(0, 1).ToUpper())
+                </div>
+                <div>
+                    <div class="dir-primary-name">@Html.DisplayFor(model => model.Name)</div>
+                    <div class="dir-secondary-meta">Room ID #@Model?.Id</div>
+                </div>
+            </div>
+        </div>
+        <div class="modern-form-footer">
+            <a asp-action="Index" class="btn btn-outline-secondary rounded-3 px-4">Back to List</a>
+            <a asp-action="Edit" asp-route-id="@Model?.Id" class="btn btn-primary directory-cta-btn px-4">
+                <i class="fa-solid fa-pen-to-square me-1" aria-hidden="true"></i> Edit Room
+            </a>
+        </div>
+    </div>
 </div>
