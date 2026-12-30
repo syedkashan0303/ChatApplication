@@ -127,14 +127,20 @@ namespace SignalRMVC.Controllers
                     return Json(new { success = false, message = "User session expired or not found." });
                 }
 
-                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-                var changeResult = await _userManager.ResetPasswordAsync(user, token, model.NewPassword);
+                var changeResult = await _userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
                 if (!changeResult.Succeeded)
                 {
                     var errors = new Dictionary<string, string>();
                     foreach (var error in changeResult.Errors)
                     {
-                        errors["NewPassword"] = error.Description;
+                        if (error.Code.Contains("PasswordMismatch", StringComparison.OrdinalIgnoreCase))
+                        {
+                            errors["CurrentPassword"] = "Current password is incorrect.";
+                        }
+                        else
+                        {
+                            errors["NewPassword"] = error.Description;
+                        }
                     }
                     return Json(new { success = false, errors });
                 }

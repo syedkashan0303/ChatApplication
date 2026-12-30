@@ -802,7 +802,11 @@
                 fetch('/diagnostics/restart?mode=' + mode + '&reason=' + encodeURIComponent(reason), {
                     method: 'POST',
                     credentials: 'same-origin',
-                    headers: { 'X-Diagnostics-Action': 'restart', 'Accept': 'application/json' }
+                    headers: {
+                        'X-Diagnostics-Action': 'restart',
+                        'Accept': 'application/json',
+                        'RequestVerificationToken': (document.querySelector('meta[name="csrf-token"]') || {}).content || ''
+                    }
                 })
                     .then(function (res) { return res.ok ? res.json() : res.text().then(function (t) { throw new Error(t || ('HTTP ' + res.status)); }); })
                     .then(function (data) {
@@ -911,7 +915,13 @@
                 var reason = prompt('Reason for this capture:', 'Manual diagnostic snapshot');
                 if (reason === null) return;
 
-                fetch('/diagnostics/incident/create?reason=' + encodeURIComponent(reason), { method: 'POST', credentials: 'same-origin' })
+                fetch('/diagnostics/incident/create?reason=' + encodeURIComponent(reason), {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'RequestVerificationToken': (document.querySelector('meta[name="csrf-token"]') || {}).content || ''
+                    }
+                })
                     .then(function (res) { return res.ok ? res.json() : res.text().then(function (t) { throw new Error(t || 'Server error'); }); })
                     .then(function (data) { alert('Incident captured.\nIncident ID: ' + data.incidentId); window.loadIncidents(); })
                     .catch(function (err) { alert('Failed to capture incident: ' + err.message); });

@@ -38,7 +38,9 @@
 
     function getCsrfToken() {
         const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
-        return tokenInput ? tokenInput.value : '';
+        if (tokenInput && tokenInput.value) return tokenInput.value;
+        const metaTag = document.querySelector('meta[name="csrf-token"]');
+        return metaTag ? metaTag.getAttribute('content') || '' : '';
     }
 
     // 1. Error & Promise Rejection Handlers

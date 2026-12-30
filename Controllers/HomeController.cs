@@ -247,7 +247,7 @@ namespace SignalRMVC.Controllers
             return Ok(false);
         }
 
-        [HttpGet]
+        [HttpPost]
         [Authorize]
         public async Task<IActionResult> UpdateTheme()
         {

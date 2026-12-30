@@ -22,6 +22,10 @@ namespace SignalRMVC.Models
 
     public class ChangePasswordRequest
     {
+        [Required(ErrorMessage = "Current password is required.")]
+        [DataType(DataType.Password)]
+        public string CurrentPassword { get; set; } = string.Empty;
+
         [Required(ErrorMessage = "New password is required.")]
         [StringLength(100, ErrorMessage = "New password must be at least {2} characters long.", MinimumLength = 8)]
         [DataType(DataType.Password)]

@@ -1,9 +1,11 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
 	<title>@ViewData["Title"] - ARY News Chat</title>
 	<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
 	<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -459,6 +461,17 @@
 	<script src="~/js/toastr.min.js"></script>
 	<script src="~/js/jquery.dataTables.min.js"></script>
 	<script>
+		// Attach antiforgery token automatically to all state-changing jQuery AJAX calls
+		$.ajaxPrefilter(function (options, originalOptions, jqXHR) {
+			var method = (options.type || 'GET').toUpperCase();
+			if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && method !== 'TRACE') {
+				var token = $('meta[name="csrf-token"]').attr('content');
+				if (token) {
+					jqXHR.setRequestHeader('RequestVerificationToken', token);
+				}
+			}
+		});
+
 		function updateThemeIcon() {
 			var isDark = $('body').hasClass('ArbabTheme');
 			var $icon = $('#ThemeChangebtn i');
@@ -509,11 +522,10 @@
 		function updateTheme() {
 			$.ajax({
 				url: '/Home/UpdateTheme',
-				type: 'GET',
+				type: 'POST',
 				data: {},
 				success: function () {
 					console.log('Theme updated successfully.');
-					// Optionally: reload page or apply new theme styles
 				},
 				error: function (xhr, status, error) {
 					console.error('Error updating theme:', error);

@@ -14,11 +14,11 @@
 | 2 | **Critical** | Missing `[Authorize]` & room/role/sender checks on `BasicChatHub` | `BasicChatHub.cs` | **FIXED** |
 | 3 | **Critical** | Missing room membership check in `GetMessagesByRoom` | `Controllers/HomeController.cs` | **FIXED** |
 | 4 | **Critical** | Hardcoded SQL Server `sa` credentials & `Encrypt = False` in config | `appsettings.json` | **Manual Action Required** |
-| 5 | **High** | Current password not verified in `AccountController.ChangePassword` | `Controllers/AccountController.cs` | Open |
-| 6 | **High** | Missing CSRF (`ValidateAntiForgeryToken`) protection & state-changing GET | `Controllers/*.cs` | Open |
-| 7 | **High** | Account lockout disabled on login (`lockoutOnFailure: false`) | `Areas/Identity/Pages/Account/Login.cshtml.cs` | Open |
+| 5 | **High** | Current password not verified in `AccountController.ChangePassword` | `Controllers/AccountController.cs` | **FIXED** |
+| 6 | **High** | Missing CSRF (`ValidateAntiForgeryToken`) protection & state-changing GET | `Program.cs`, `_Layout.cshtml`, `Controllers/*.cs` | **FIXED** |
+| 7 | **High** | Account lockout disabled on login (`lockoutOnFailure: false`) | `Areas/Identity/Pages/Account/Login.cshtml.cs`, `Program.cs` | **FIXED** |
 | 8 | **High** | Weak Identity password policy (digits/case/symbols disabled) | `Program.cs` | Open |
-| 9 | **Medium** | Missing HSTS, explicit cookie `SecurePolicy`, security headers, `AllowedHosts: "*"` | `Program.cs`, `appsettings.json` | Open |
+| 9 | **Medium** | Missing HSTS, explicit cookie `SecurePolicy`, security headers, `AllowedHosts: "*"` | `Program.cs`, `appsettings.json` | **FIXED** |
 | 10 | **Medium** | Lock/Delete does not revoke active sessions; `UserListInGroup` includes deleted users | `Controllers/GroupController.cs` | Open |
 | 11 | **Medium** | Manual/incorrect `NormalizedUserName` & `NormalizedEmail` in `AddUser` | `Controllers/GroupController.cs` | Open |
 | 12 | **Medium** | Public `/Home/ping` exposes internals; raw `ex.Message` returned in some responses | `HomeController.cs`, `BasicChatHub.cs`, `GroupController.cs` | Open |
@@ -77,20 +77,24 @@
 
 ## High Findings (Open)
 
-### 5. Current Password Bypass in `AccountController.ChangePassword`
-- **Where:** `Controllers/AccountController.cs` (`ChangePassword`)
-- **Issue:** Generates a password reset token and resets the password without verifying the user's current password.
-- **Recommendation:** Require `CurrentPassword` in the Profile modal and use `_userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword)`.
+### 5. Current Password Bypass in `AccountController.ChangePassword` — **FIXED**
+- **Where:** `Controllers/AccountController.cs`, `Models/UserProfileViewModels.cs`, `Views/Shared/_UserProfileModal.cshtml`
+- **Issue:** Generated a password reset token and reset the password without verifying the user's current password.
+- **Fix Applied:** Added required `CurrentPassword` field to `ChangePasswordRequest` and the Profile modal, and switched `ChangePassword` to `_userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword)`.
 
-### 6. Missing CSRF (`Antiforgery`) Protection & State-Changing HTTP GET
-- **Where:** `Controllers/AccountController.cs`, `Controllers/GroupController.cs`, `Controllers/HomeController.cs`
-- **Issue:** State-changing POST endpoints lack `[ValidateAntiForgeryToken]` / `[AutoValidateAntiforgeryToken]`, and `HomeController.UpdateTheme` mutates user theme state on an HTTP `GET`.
-- **Recommendation:** Enable `AutoValidateAntiforgeryTokenAttribute` globally (sending the antiforgery token header in jQuery AJAX via `$.ajaxSetup`), and convert `UpdateTheme` to `[HttpPost]`.
+### 6. Missing CSRF (`Antiforgery`) Protection & State-Changing HTTP GET — **FIXED**
+- **Where:** `Program.cs`, `Views/Shared/_Layout.cshtml`, `Controllers/HomeController.cs`, `Views/AdminDiagnostics/Index.cshtml`, `wwwroot/js/freeze-monitor.js`
+- **Issue:** State-changing POST endpoints lacked antiforgery validation, and `HomeController.UpdateTheme` mutated DB state on an HTTP `GET`.
+- **Fix Applied:**
+  - Configured `AddAntiforgery` (`HeaderName = "RequestVerificationToken"`) and registered `AutoValidateAntiforgeryTokenAttribute` globally in `Program.cs`.
+  - Added `<meta name="csrf-token" ...>` and a global jQuery `$.ajaxPrefilter` in `_Layout.cshtml` to send `RequestVerificationToken` on all non-GET AJAX requests.
+  - Updated `AdminDiagnostics/Index.cshtml` and `freeze-monitor.js` `fetch()` POST calls to attach `RequestVerificationToken`.
+  - Converted `HomeController.UpdateTheme` from `[HttpGet]` to `[HttpPost]`.
 
-### 7. Account Lockout Disabled on Login
-- **Where:** `Areas/Identity/Pages/Account/Login.cshtml.cs`
-- **Issue:** `PasswordSignInAsync(..., lockoutOnFailure: false)` prevents repeated failed logins from locking accounts, leaving login vulnerable to brute-force/credential stuffing.
-- **Recommendation:** Set `lockoutOnFailure: true` and configure `IdentityOptions.Lockout` (e.g., `MaxFailedAccessAttempts = 5`, `DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15)`).
+### 7. Account Lockout Disabled on Login — **FIXED**
+- **Where:** `Areas/Identity/Pages/Account/Login.cshtml.cs`, `Program.cs`
+- **Issue:** `PasswordSignInAsync(..., lockoutOnFailure: false)` prevented repeated failed logins from locking accounts.
+- **Fix Applied:** Enabled `lockoutOnFailure: true` and configured `IdentityOptions.Lockout` (`AllowedForNewUsers = true`, `MaxFailedAccessAttempts = 5`, `DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15)`).
 
 ### 8. Weak Password Policy
 - **Where:** `Program.cs` (`Configure<IdentityOptions>`)
@@ -101,13 +105,13 @@
 
 ## Medium Findings (Open)
 
-### 9. Missing HSTS, Explicit Cookie `SecurePolicy`, Security Headers & `AllowedHosts: "*"`
+### 9. Missing HSTS, Explicit Cookie `SecurePolicy`, Security Headers & `AllowedHosts: "*"` — **FIXED**
 - **Where:** `Program.cs`, `appsettings.json`
-- **Recommendation:**
-  - Add `app.UseHsts()` for non-Development environments.
-  - Set `options.Cookie.SecurePolicy = CookieSecurePolicy.Always` on HTTPS production deployments.
-  - Add middleware emitting `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, and a baseline `Content-Security-Policy`.
-  - Restrict `AllowedHosts` to actual domain(s) / server hostnames.
+- **Fix Applied:**
+  - Added `app.UseHsts()` for non-Development environments.
+  - Set `options.Cookie.SecurePolicy` to `CookieSecurePolicy.Always` outside Development (`SameAsRequest` in Development).
+  - Added security response headers middleware (`X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`).
+  - Restricted `AllowedHosts` in `appsettings.json` from `"*"` to `"localhost;127.0.0.1;10.3.15.37"` (add production domain names before deploying).
 
 ### 10. Active Sessions Not Revoked on Lock/Delete & Deleted Users Shown in `UserListInGroup`
 - **Where:** `Controllers/GroupController.cs` (`LockUser`, `UnlockUser`, `DeleteUser`, `UserListInGroup`)

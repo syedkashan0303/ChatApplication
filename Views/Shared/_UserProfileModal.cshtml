@@ -139,7 +139,21 @@
                     <div class="tab-pane fade" id="password-tab-pane" role="tabpanel" aria-labelledby="password-tab" tabindex="0">
                         <form id="changePasswordForm" onsubmit="event.preventDefault(); changeUserPassword();">
                             <div class="row g-3">
-                                
+                                <!-- Current Password -->
+                                <div class="col-12">
+                                    <label for="profileCurrentPassword" class="form-label fw-semibold text-secondary small mb-1">
+                                        Current Password <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light border-end-0 text-muted"><i class="fa-solid fa-lock"></i></span>
+                                        <input type="password" data-no-pw-toggle class="form-control border-start-0 border-end-0 ps-0" id="profileCurrentPassword" autocomplete="current-password" placeholder="Enter your current password" required />
+                                        <button class="btn btn-outline-secondary border-start-0" type="button" onclick="togglePasswordVisibility('profileCurrentPassword', this)">
+                                            <i class="fa-solid fa-eye"></i>
+                                        </button>
+                                    </div>
+                                    <span class="text-danger small mt-1 d-block" id="err-CurrentPassword"></span>
+                                </div>
+
                                 <!-- New Password -->
                                 <div class="col-md-6">
                                     <label for="profileNewPassword" class="form-label fw-semibold text-secondary small mb-1">
@@ -223,6 +237,7 @@
     }
 
     function clearPasswordErrors() {
+        $('#err-CurrentPassword').text('');
         $('#err-NewPassword').text('');
         $('#err-ConfirmPassword').text('');
     }
@@ -306,6 +321,7 @@
         btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-1"></i> Updating...');
 
         const payload = {
+            currentPassword: $('#profileCurrentPassword').val(),
             newPassword: $('#profileNewPassword').val(),
             confirmPassword: $('#profileConfirmPassword').val()
         };
