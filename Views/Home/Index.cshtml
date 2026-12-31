@@ -1792,8 +1792,8 @@
         console.log("SignalR Reconnected");
         hideConnectionBanner();
 
-        // ✅ Rejoin current room after reconnect
-        if (currentRoom) {
+        // ✅ Rejoin current room after reconnect (group chats only)
+        if (currentRoom && (getIsGroup() === "true" || getIsGroup() === true)) {
             try {
                 await connectionChat.invoke("JoinRoom", currentRoom);
                 console.log("Re-joined room:", currentRoom);
@@ -1825,7 +1825,7 @@
                 await connectionChat.start();
                 console.log("SignalR restarted after close");
                 hideConnectionBanner();
-                if (currentRoom) {
+                if (currentRoom && (getIsGroup() === "true" || getIsGroup() === true)) {
                     await connectionChat.invoke("JoinRoom", currentRoom);
                 }
                 await loadUnreadCounts();
@@ -2540,26 +2540,40 @@
     // ✅ AUTO JOIN FIRST ROOM
     // ==========================
     function autoJoinFirstRoom() {
-        const firstRoom = $("#groupList .group-item").first().data("room");
+        const $firstItem = $("#groupList .group-item").first();
+        const firstRoom = $firstItem.data("room");
+        const firstRoomId = $firstItem.data("id") || 0;
+        const firstIsRoom = $firstItem.data("isroom");
+        const isGroupChat = (firstIsRoom === true || firstIsRoom === "true");
 
         if (!firstRoom) {
             console.warn("⚠️ No room to join on load.");
             return;
         }
 
-        connectionChat.invoke("JoinRoom", firstRoom).then(() => {
+        const openFirstChat = () => {
             currentRoom = firstRoom;
             $("#roomName").text(" - " + firstRoom);
             setTabTitle(firstRoom);
             $("#hiddenRoomName").val(firstRoom);
+            $("#hiddenRoomid").val(firstRoomId);
+            $("#isGroup").val(isGroupChat);
 
             skipDays = 0;
             allMessagesLoaded = false;
 
             unreadMarkerInserted = false; // ✅ reset marker
             $("#messagesList").empty();
-            loadGroupMessages(firstRoom, 0, true, 0, '', '');
-        });
+            loadGroupMessages(firstRoom, 0, true, firstRoomId, isGroupChat, isGroupChat ? '' : firstRoomId);
+        };
+
+        if (isGroupChat) {
+            connectionChat.invoke("JoinRoom", firstRoom)
+                .then(openFirstChat)
+                .catch(err => console.error("JoinRoom failed on load:", err));
+        } else {
+            openFirstChat();
+        }
     }
 
     // ==========================
@@ -2572,6 +2586,9 @@
         var roomName = $(this).data("room");
         var roomId = $(this).data("id");
         var isroom = $(this).data("isroom");
+        var isGroupChat = (isroom === true || isroom === "true");
+        var prevRoom = currentRoom;
+        var prevIsGroup = (getIsGroup() === "true" || getIsGroup() === true);
 
         $(".group-item").removeClass("active");
         $(this).addClass("active");
@@ -2584,13 +2601,12 @@
             setSidebarState(false);
         }
 
-        // Leave previous room
-        if (currentRoom) {
-            connectionChat.invoke("LeaveRoom", currentRoom).catch(() => { });
+        // Leave previous room (group chats only)
+        if (prevRoom && prevIsGroup) {
+            connectionChat.invoke("LeaveRoom", prevRoom).catch(() => { });
         }
 
-        connectionChat.invoke("JoinRoom", roomName).then(() => {
-
+        const openSelectedChat = () => {
             currentRoom = roomName;
             $("#roomName").text(" - " + roomName);
             setTabTitle(roomName);
@@ -2624,7 +2640,7 @@
 
             clearBadge();
 
-            if (isroom === true || isroom === "true") {
+            if (isGroupChat) {
                 connectionChat.invoke("MarkMessagesAsRead", parseInt(roomId, 10))
                     .then(clearBadge)
                     .catch(() => { });
@@ -2633,7 +2649,15 @@
                     .then(clearBadge)
                     .catch(() => { });
             }
-        });
+        };
+
+        if (isGroupChat) {
+            connectionChat.invoke("JoinRoom", roomName)
+                .then(openSelectedChat)
+                .catch(err => console.error("JoinRoom failed:", err));
+        } else {
+            openSelectedChat();
+        }
     });
     // ==========================
     // ✅ FONT SIZE DROPDOWN
