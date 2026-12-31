@@ -53,26 +53,51 @@ public sealed class DiagnosticsClientController : ControllerBase
             return NotFound();
         }
 
+        if (payload == null)
+        {
+            return BadRequest(new { status = "invalid_payload" });
+        }
+
         if (payload.ConsecutiveHeartbeatFailures > 0)
         {
             _freezeDetectionService.RecordHeartbeatFailure();
         }
 
+        static string TrimMax(string? value, int maxLength)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+            return value.Length <= maxLength ? value : value[..maxLength];
+        }
+
+        var safeClientId = TrimMax(payload.ClientId, 128);
+        var safeUrl = TrimMax(payload.Url, 512);
+        var safeSignalRState = TrimMax(payload.SignalRState, 64);
+        var safeRecentErrors = payload.RecentErrorLogs?
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .TakeLast(15)
+            .Select(e => TrimMax(e, 500))
+            .ToList();
+
         _hubDiagnostics.RecordClientReport(new ClientReport(
             DateTimeOffset.UtcNow,
-            payload.ClientId ?? "unknown",
+            string.IsNullOrEmpty(safeClientId) ? "unknown" : safeClientId,
             User.Identity?.Name,
-            payload.Url ?? string.Empty,
-            payload.SignalRState ?? string.Empty,
-            payload.ConsecutiveHeartbeatFailures,
-            payload.AjaxFailuresCount,
-            payload.UnhandledErrorsCount + payload.PromiseRejectionsCount,
+            safeUrl,
+            safeSignalRState,
+            Math.Clamp(payload.ConsecutiveHeartbeatFailures, 0, 10000),
+            Math.Clamp(payload.AjaxFailuresCount, 0, 10000),
+            Math.Clamp(payload.UnhandledErrorsCount, 0, 10000) + Math.Clamp(payload.PromiseRejectionsCount, 0, 10000),
             payload.IsOnline,
-            payload.RecentErrorLogs?.LastOrDefault()));
+            safeRecentErrors?.LastOrDefault()));
 
         _logger.LogWarning(
             "Browser diagnostics alert received from Client {ClientId} at {Url}. Errors: {Errors}, AJAX Failures: {AjaxFailures}, ConsecutiveHeartbeatFailures: {HeartbeatFailures}, SignalRState: {SignalRState}",
-            payload.ClientId, payload.Url, payload.UnhandledErrorsCount, payload.AjaxFailuresCount, payload.ConsecutiveHeartbeatFailures, payload.SignalRState);
+            string.IsNullOrEmpty(safeClientId) ? "unknown" : safeClientId,
+            safeUrl,
+            Math.Clamp(payload.UnhandledErrorsCount, 0, 10000),
+            Math.Clamp(payload.AjaxFailuresCount, 0, 10000),
+            Math.Clamp(payload.ConsecutiveHeartbeatFailures, 0, 10000),
+            safeSignalRState);
 
         return Ok(new { status = "recorded" });
     }

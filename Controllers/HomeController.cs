@@ -68,6 +68,9 @@ namespace SignalRMVC.Controllers
 
             try
             {
+                skipRecords = Math.Max(0, skipRecords);
+                chunkRecords = Math.Clamp(chunkRecords, 1, 50);
+
                 var fromDate = skipRecords * chunkRecords;
                 var currentUserId = GetUserId();
 
@@ -556,6 +559,15 @@ namespace SignalRMVC.Controllers
         [HttpGet("/Home/ping")]
         public IActionResult Ping()
         {
+            if (User.Identity?.IsAuthenticated != true || !User.IsInRole("Manager"))
+            {
+                return Ok(new
+                {
+                    status = "healthy",
+                    timestamp = DateTime.UtcNow
+                });
+            }
+
             var idleTime = DateTime.UtcNow - AppHealthTracker.LastActivityTime;
 
             ThreadPool.GetAvailableThreads(out int availWorker, out int availIocp);

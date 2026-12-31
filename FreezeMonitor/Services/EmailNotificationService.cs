@@ -184,6 +184,8 @@ public sealed class EmailNotificationService
         var workingSetMb = h != null ? (h.WorkingSetBytes / (1024 * 1024)).ToString("N0") : "0";
         var pendingReq = h != null ? h.PendingRequests : 0;
 
+        static string E(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
+
         return $@"
         <!DOCTYPE html>
         <html>
@@ -199,21 +201,21 @@ public sealed class EmailNotificationService
         </head>
         <body>
             <div class=""card"">
-                <h2>🚨 Freeze Monitor Alert - <span class=""badge-alert"">{incident.StatusLevel}</span></h2>
-                <p><strong>Incident ID:</strong> {incident.IncidentId}</p>
-                <p><strong>Reason:</strong> {incident.Reason}</p>
+                <h2>🚨 Freeze Monitor Alert - <span class=""badge-alert"">{E(incident.StatusLevel.ToString())}</span></h2>
+                <p><strong>Incident ID:</strong> {E(incident.IncidentId)}</p>
+                <p><strong>Reason:</strong> {E(incident.Reason)}</p>
                 <p><strong>Timestamp:</strong> {incident.TimestampUtc:yyyy-MM-dd HH:mm:ss} UTC</p>
-                <p><strong>Incident Directory:</strong> <code>{incident.DirectoryPath}</code></p>
+                <p><strong>Incident Directory:</strong> <code>{E(incident.DirectoryPath)}</code></p>
             </div>
 
             <div class=""card"">
                 <h3>Environment & System Metrics</h3>
                 <table>
-                    <tr><th>Machine Name</th><td>{incident.MachineName}</td></tr>
-                    <tr><th>Application Version</th><td>{appVersion}</td></tr>
-                    <tr><th>Environment</th><td>{envName}</td></tr>
-                    <tr><th>OS Version</th><td>{osVersion}</td></tr>
-                    <tr><th>.NET Runtime</th><td>{runtimeVersion}</td></tr>
+                    <tr><th>Machine Name</th><td>{E(incident.MachineName)}</td></tr>
+                    <tr><th>Application Version</th><td>{E(appVersion)}</td></tr>
+                    <tr><th>Environment</th><td>{E(envName)}</td></tr>
+                    <tr><th>OS Version</th><td>{E(osVersion)}</td></tr>
+                    <tr><th>.NET Runtime</th><td>{E(runtimeVersion)}</td></tr>
                     <tr><th>Application Uptime</th><td>{uptimeHours} hours</td></tr>
                     <tr><th>CPU Usage</th><td>{cpu}%</td></tr>
                     <tr><th>Memory (Working Set)</th><td>{workingSetMb} MB</td></tr>

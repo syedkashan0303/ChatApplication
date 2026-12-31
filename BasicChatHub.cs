@@ -256,6 +256,8 @@ namespace SignalRMVC
             ).AnyAsync();
         }
 
+        private const int MaxMessageLength = 8000;
+
         // =====================================================
         // Edit Message
         // =====================================================
@@ -266,6 +268,18 @@ namespace SignalRMVC
             if (!IsHubActionAllowed(userId, "EditMessage", 15, TimeSpan.FromSeconds(10)))
             {
                 await Clients.Caller.SendAsync("Error", "You are sending requests too fast. Please slow down.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(newContent))
+            {
+                await Clients.Caller.SendAsync("Error", "Message cannot be empty.");
+                return;
+            }
+
+            if (newContent.Length > MaxMessageLength)
+            {
+                await Clients.Caller.SendAsync("Error", $"Message exceeds maximum length of {MaxMessageLength} characters.");
                 return;
             }
 
@@ -297,6 +311,12 @@ namespace SignalRMVC
                         return;
                     }
 
+                    if (usersMessage.IsDelete)
+                    {
+                        await Clients.Caller.SendAsync("Error", "Cannot edit a deleted message.");
+                        return;
+                    }
+
                     var messageLogs = new EditedMessagesLog
                     {
                         MessageId = messageId,
@@ -313,6 +333,7 @@ namespace SignalRMVC
                     await context.SaveChangesAsync();
 
                     await Clients.User(chatUserId).SendAsync("MessageEdited", messageId, newContent);
+                    await Clients.User(userId).SendAsync("MessageEdited", messageId, newContent);
                 }
                 else
                 {
@@ -329,6 +350,12 @@ namespace SignalRMVC
                     {
                         await LogAsync(userId, "EditMessage", "(SenderId is not match with login customer)");
                         await Clients.Caller.SendAsync("Error", "Unauthorized to edit this message.");
+                        return;
+                    }
+
+                    if (message.IsDelete)
+                    {
+                        await Clients.Caller.SendAsync("Error", "Cannot edit a deleted message.");
                         return;
                     }
 
@@ -400,7 +427,7 @@ namespace SignalRMVC
                         return;
                     }
 
-                    if (message.SenderId != userId)
+                    if (message.SenderId != userId || message.ReceiverId != chatUserId)
                     {
                         await Clients.Caller.SendAsync("Error", "You are not allowed to delete this message.");
                         return;
@@ -699,6 +726,18 @@ namespace SignalRMVC
                 return;
             }
 
+            if (string.IsNullOrWhiteSpace(message))
+            {
+                await Clients.Caller.SendAsync("Error", "Message cannot be empty.");
+                return;
+            }
+
+            if (message.Length > MaxMessageLength)
+            {
+                await Clients.Caller.SendAsync("Error", $"Message exceeds maximum length of {MaxMessageLength} characters.");
+                return;
+            }
+
             try
             {
                 AppHealthTracker.UpdateActivity();
@@ -856,6 +895,18 @@ namespace SignalRMVC
             if (!IsHubActionAllowed(userId, "SendMessage", 20, TimeSpan.FromSeconds(10)))
             {
                 await Clients.Caller.SendAsync("Error", "You are sending messages too fast. Please slow down.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(message))
+            {
+                await Clients.Caller.SendAsync("Error", "Message cannot be empty.");
+                return;
+            }
+
+            if (message.Length > MaxMessageLength)
+            {
+                await Clients.Caller.SendAsync("Error", $"Message exceeds maximum length of {MaxMessageLength} characters.");
                 return;
             }
 
@@ -1134,7 +1185,7 @@ namespace SignalRMVC
                 var userGroupNames = await (
                     from mapping in context.GroupUserMapping
                     join room in context.ChatRoom on mapping.GroupId equals room.Id
-                    where mapping.UserId == userId && mapping.Active
+                    where mapping.UserId == userId && mapping.Active && !room.isDelete
                     select room.Name
                 ).ToListAsync();
 

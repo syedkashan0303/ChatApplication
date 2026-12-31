@@ -235,11 +235,15 @@
 				var id = $(this).data('id');
 				var $row = $('#row-' + id);
 
-				// Convert to editable mode
+				// Convert to editable mode (safely escaped via jQuery .val)
 				$row.find('.editable').each(function() {
 					var $cell = $(this);
 					var currentValue = $cell.text().trim();
-					$cell.html(`<input type="text" class="form-control form-control-sm" value="${currentValue}" />`);
+					var $input = $('<input>', {
+						type: 'text',
+						class: 'form-control form-control-sm'
+					}).val(currentValue);
+					$cell.empty().append($input);
 				});
 
 				// Toggle buttons
@@ -368,7 +372,7 @@
 				  toastr.success('Group created successfully!');
 				  refreshGroupsList();
 				} else {
-				  toastr.success('Failed to create group.');
+				  toastr.error(response.message || 'Failed to create group.');
 				}
 			  },
 			  error: function(xhr) {
@@ -384,7 +388,7 @@
 
 		// Function to refresh groups list
 		function refreshGroupsList() {
-		   setTimeout(location.reload(), 2500);
+		   setTimeout(function () { location.reload(); }, 2500);
 
 		  }
 
