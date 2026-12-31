@@ -247,9 +247,15 @@ builder.Services.ConfigureApplicationCookie(options =>
 // Serilog setup moved to Host.UseSerilog
 // Log.Logger setup removed
 
-builder.Services.AddDataProtection()
+var dataProtectionBuilder = builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(new DirectoryInfo(@"D:\ChatAppKeys"))
     .SetApplicationName("arynewschat");
+
+if (OperatingSystem.IsWindows())
+{
+    // Encrypts newly generated DataProtection keys at rest on Windows (works even when IIS Load User Profile = False)
+    dataProtectionBuilder.ProtectKeysWithDpapi(protectToLocalMachine: true);
+}
 
 
 builder.Host.UseSerilog((context, services, configuration) => configuration
