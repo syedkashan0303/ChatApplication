@@ -20,7 +20,7 @@ wwwroot\css\FontAwesome\v4-shims.css
 wwwroot\css\FontAwesome\v4-shims.min.css
 wwwroot\css\FontAwesome\v5-font-face.css
 wwwroot\css\FontAwesome\v5-font-face.min.css
-wwwroot\css\site.css
+wwwroot\js\freeze-monitor.js
 wwwroot\css\toastr.min.css
 wwwroot\favicon.ico
 wwwroot\fontawesome-free-6.7.2-web\css\all.css
@@ -2256,4 +2256,4 @@ wwwroot\lib\jquery\dist\jquery.js
 wwwroot\lib\jquery\dist\jquery.min.js
 wwwroot\lib\jquery\dist\jquery.min.map
 wwwroot\lib\jquery\LICENSE.txt
-wwwroot\js\freeze-monitor.js
+wwwroot\css\site.css

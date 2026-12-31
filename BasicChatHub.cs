@@ -106,9 +106,66 @@ namespace SignalRMVC
         }
 
         // =====================================================
+        // Per-user Hub Rate Limiter (in-memory fixed window)
+        // =====================================================
+        private sealed class HubRateWindow
+        {
+            public readonly object Sync = new();
+            public DateTime WindowStartUtc;
+            public int Count;
+            public DateTime LastSeenUtc;
+        }
+
+        private static readonly ConcurrentDictionary<string, HubRateWindow> _hubRateWindows = new();
+        private static long _lastRateCleanupTicks = DateTime.UtcNow.Ticks;
+
+        private static bool IsHubActionAllowed(string userId, string action, int maxRequests, TimeSpan window)
+        {
+            var now = DateTime.UtcNow;
+
+            // Periodic opportunistic cleanup of stale entries (every ~5 min)
+            var lastCleanup = new DateTime(Interlocked.Read(ref _lastRateCleanupTicks), DateTimeKind.Utc);
+            if (now - lastCleanup > TimeSpan.FromMinutes(5) &&
+                Interlocked.CompareExchange(ref _lastRateCleanupTicks, now.Ticks, lastCleanup.Ticks) == lastCleanup.Ticks)
+            {
+                var expiry = now - TimeSpan.FromMinutes(10);
+                foreach (var kvp in _hubRateWindows)
+                {
+                    if (kvp.Value.LastSeenUtc < expiry)
+                        _hubRateWindows.TryRemove(kvp.Key, out _);
+                }
+            }
+
+            var key = $"{userId}:{action}";
+            var entry = _hubRateWindows.GetOrAdd(key, _ => new HubRateWindow
+            {
+                WindowStartUtc = now,
+                Count = 0,
+                LastSeenUtc = now
+            });
+
+            lock (entry.Sync)
+            {
+                entry.LastSeenUtc = now;
+                if (now - entry.WindowStartUtc >= window)
+                {
+                    entry.WindowStartUtc = now;
+                    entry.Count = 1;
+                    return true;
+                }
+
+                if (entry.Count >= maxRequests)
+                    return false;
+
+                entry.Count++;
+                return true;
+            }
+        }
+
+        // =====================================================
         // Get UserId
         // =====================================================
-        public string GetUserId()
+        private string GetUserId()
         {
             var httpContext = Context.GetHttpContext();
             var userId = httpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -163,6 +220,12 @@ namespace SignalRMVC
         public async Task EditMessage(int messageId, string newContent, string roomName, string chatUserId = "")
         {
             var userId = GetUserId();
+
+            if (!IsHubActionAllowed(userId, "EditMessage", 15, TimeSpan.FromSeconds(10)))
+            {
+                await Clients.Caller.SendAsync("Error", "You are sending requests too fast. Please slow down.");
+                return;
+            }
 
             try
             {
@@ -253,7 +316,7 @@ namespace SignalRMVC
             {
                 _hubDiagnostics.RecordHandledError("EditMessage", Context.User?.Identity?.Name, ex.Message);
                 await LogAsync(userId, "EditMessage", ex.Message + " InnerException " + (ex.InnerException?.Message ?? ""));
-                await Clients.Caller.SendAsync("Error", $"Server error: {ex.Message}");
+                await Clients.Caller.SendAsync("Error", "Could not edit message.");
             }
         }
 
@@ -269,6 +332,12 @@ namespace SignalRMVC
                 AppHealthTracker.UpdateActivity();
 
                 userId = GetUserId();
+
+                if (!IsHubActionAllowed(userId, "DeleteMessage", 15, TimeSpan.FromSeconds(10)))
+                {
+                    await Clients.Caller.SendAsync("Error", "You are sending requests too fast. Please slow down.");
+                    return;
+                }
 
                 using var scope = _scopeFactory.CreateScope();
                 var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -328,8 +397,7 @@ namespace SignalRMVC
             {
                 _hubDiagnostics.RecordHandledError("DeleteMessage", Context.User?.Identity?.Name, ex.Message);
                 await LogAsync(userId, "DeleteMessage", ex.ToString());
-                await Clients.Caller.SendAsync("Error", $"Server error: {ex.Message}");
-                throw;
+                await Clients.Caller.SendAsync("Error", "Could not delete message.");
             }
         }
 
@@ -391,6 +459,12 @@ namespace SignalRMVC
         public async Task ToggleReaction(int messageId, string emoji)
         {
             var userId = GetUserId();
+
+            if (!IsHubActionAllowed(userId, "ToggleReaction", 15, TimeSpan.FromSeconds(10)))
+            {
+                await Clients.Caller.SendAsync("Error", "You are sending requests too fast. Please slow down.");
+                return;
+            }
 
             try
             {
@@ -487,6 +561,12 @@ namespace SignalRMVC
         {
             var userId = GetUserId();
             var verifiedSenderName = Context.User?.Identity?.Name ?? string.Empty;
+
+            if (!IsHubActionAllowed(userId, "SendMessage", 20, TimeSpan.FromSeconds(10)))
+            {
+                await Clients.Caller.SendAsync("Error", "You are sending messages too fast. Please slow down.");
+                return;
+            }
 
             try
             {
@@ -638,6 +718,12 @@ namespace SignalRMVC
             var userId = GetUserId();
             string senderId = userId;
             var verifiedSenderName = Context.User?.Identity?.Name ?? string.Empty;
+
+            if (!IsHubActionAllowed(userId, "SendMessage", 20, TimeSpan.FromSeconds(10)))
+            {
+                await Clients.Caller.SendAsync("Error", "You are sending messages too fast. Please slow down.");
+                return;
+            }
 
             try
             {
@@ -932,7 +1018,7 @@ namespace SignalRMVC
         // =====================================================
         // Log Async (FIXED: Use Scoped Context)
         // =====================================================
-        public async Task LogAsync(string userId, string actionName, string details = null)
+        private async Task LogAsync(string userId, string actionName, string details = null)
         {
             try
             {

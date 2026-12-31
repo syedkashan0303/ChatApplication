@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.DataProtection;
@@ -64,17 +65,23 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.OnRejected = async (context, token) =>
     {
-        context.HttpContext.Response.Headers["Retry-After"] = "60";
+        var reqPath = (context.HttpContext.Request.Path.Value ?? string.Empty).TrimEnd('/');
+        var retrySeconds = string.Equals(reqPath, "/Home/GetMessagesByRoom", StringComparison.OrdinalIgnoreCase)
+            ? "10"
+            : "60";
+
+        context.HttpContext.Response.Headers["Retry-After"] = retrySeconds;
         context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
         await context.HttpContext.Response.WriteAsync(
-            "Too many attempts. Please wait 1 minute and try again.", token);
+            $"Too many requests. Please wait {retrySeconds} seconds and try again.", token);
     };
 
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
     {
+        var path = (httpContext.Request.Path.Value ?? string.Empty).TrimEnd('/');
+
         if (HttpMethods.IsPost(httpContext.Request.Method))
         {
-            var path = (httpContext.Request.Path.Value ?? string.Empty).TrimEnd('/');
             if (string.Equals(path, "/Identity/Account/Login", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(path, "/Identity/Account/ForgotPassword", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(path, "/Identity/Account/ResetPassword", StringComparison.OrdinalIgnoreCase) ||
@@ -93,6 +100,40 @@ builder.Services.AddRateLimiter(options =>
                         AutoReplenishment = true
                     });
             }
+
+            if (string.Equals(path, "/diagnostics/browser", StringComparison.OrdinalIgnoreCase))
+            {
+                var actor = httpContext.User?.FindFirstValue(ClaimTypes.NameIdentifier)
+                    ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                    ?? "unknown";
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    $"{actor}:diagnostics-browser",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 10,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    });
+            }
+        }
+        else if (HttpMethods.IsGet(httpContext.Request.Method) &&
+                 string.Equals(path, "/Home/GetMessagesByRoom", StringComparison.OrdinalIgnoreCase))
+        {
+            var actor = httpContext.User?.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown";
+            return RateLimitPartition.GetFixedWindowLimiter(
+                $"{actor}:get-messages",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 30,
+                    Window = TimeSpan.FromSeconds(10),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                });
         }
 
         return RateLimitPartition.GetNoLimiter("none");
@@ -270,9 +311,9 @@ app.UseSerilogRequestLogging(options =>
 //app.UseMiddleware<ResponseTimeMiddleware>();
 
 app.UseRouting();
-app.UseRateLimiter();
 
 app.UseAuthentication(); // ✅ Important for Identity
+app.UseRateLimiter();
 // After authentication so long-running requests show the real user name (not "anonymous")
 app.UseFreezeMonitorRequestMonitoring();
 app.UseAuthorization();

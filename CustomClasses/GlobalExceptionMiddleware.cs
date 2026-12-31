@@ -21,18 +21,18 @@ namespace SignalRMVC.CustomClasses
             {
                 _logger.LogError(ex, "Unhandled exception occurred");
 
+                if (context.Response.HasStarted)
+                {
+                    throw;
+                }
+
                 context.Response.StatusCode = 500;
                 context.Response.ContentType = "application/json";
 
                 var errorResponse = new
                 {
-                    Message = "An unexpected error occurred. Please try again later.",
-                    Error = ex.Message, // Optional: remove in production
-                    FullMessage = ex.InnerException != null ? ex.InnerException.Message : ""
+                    Message = "An unexpected error occurred. Please try again later."
                 };
-
-                //var json = System.Text.Json.JsonSerializer.Serialize(errorResponse);
-
 
                 var json = System.Text.Json.JsonSerializer.Serialize(errorResponse);
                 await context.Response.WriteAsync(json);

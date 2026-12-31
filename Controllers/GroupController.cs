@@ -70,6 +70,13 @@ namespace SignalRMVC.Controllers
 
                 if (!string.Equals(oldName, newName, StringComparison.Ordinal))
                 {
+                    var duplicateExists = await _context.ChatRoom
+                        .AsNoTracking()
+                        .AnyAsync(x => x.Id != model.Id && !x.isDelete && x.Name.ToLower() == newName.ToLower());
+
+                    if (duplicateExists)
+                        return Json(new { success = false, message = "Group name already exists." });
+
                     // ✅ FAST: bulk rename messages without loading into memory
                     await _context.ChatMessages
                         .Where(m => m.GroupName == oldName)
@@ -84,7 +91,7 @@ namespace SignalRMVC.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "❌ EditInline failed | GroupId={GroupId}", model?.Id);
-                return Json(new { success = false, message = "Error saving changes: " + ex.Message });
+                return Json(new { success = false, message = "Error saving changes." });
             }
         }
 
@@ -94,17 +101,20 @@ namespace SignalRMVC.Controllers
         {
             try
             {
-                if (model == null || string.IsNullOrWhiteSpace(model.Name))
+                var trimmedName = model?.Name?.Trim();
+                if (string.IsNullOrWhiteSpace(trimmedName))
                     return BadRequest(new { success = false, message = "Group name is required." });
 
-                // ✅ Duplicate group name check
-                var alreadyExists = await _context.ChatRoom.AnyAsync(x => !x.isDelete && x.Name == model.Name);
+                // ✅ Duplicate group name check (trimmed + case-insensitive)
+                var alreadyExists = await _context.ChatRoom
+                    .AsNoTracking()
+                    .AnyAsync(x => !x.isDelete && x.Name.ToLower() == trimmedName.ToLower());
                 if (alreadyExists)
                     return BadRequest(new { success = false, message = "Group name already exists." });
 
                 var group = new ChatRoom
                 {
-                    Name = model.Name.Trim(),
+                    Name = trimmedName,
                     isDelete = false,
                     CreatedOn = DateTime.Now
                 };
@@ -136,7 +146,7 @@ namespace SignalRMVC.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "❌ CreateGroup failed");
-                return StatusCode(500, new { success = false, message = $"Error creating group: {ex.Message}" });
+                return StatusCode(500, new { success = false, message = "Error creating group." });
             }
         }
 
@@ -168,7 +178,7 @@ namespace SignalRMVC.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "❌ Delete group failed | GroupId={GroupId}", id);
-                return Json(new { success = false, message = "Error deleting chat room: " + ex.Message });
+                return Json(new { success = false, message = "Error deleting chat room." });
             }
         }
 
@@ -541,7 +551,7 @@ namespace SignalRMVC.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "❌ UserListInGroup failed | GroupId={GroupId}", id);
-                return Json(new { success = false, message = ex.Message });
+                return Json(new { success = false, message = "Could not load users." });
             }
         }
 
@@ -588,7 +598,7 @@ namespace SignalRMVC.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "❌ CreateUserGroupMapping failed | UserId={UserId} | GroupId={GroupId}", userId, GroupId);
-                return StatusCode(500, new { success = false, message = $"Error User Mapping with group: {ex.Message}" });
+                return StatusCode(500, new { success = false, message = "Error updating group membership." });
             }
         }
 
@@ -621,7 +631,7 @@ namespace SignalRMVC.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "❌ RemoveUserGroupMapping failed | UserId={UserId} | GroupId={GroupId}", userId, GroupId);
-                return StatusCode(500, new { success = false, message = $"Error User Mapping with group: {ex.Message}" });
+                return StatusCode(500, new { success = false, message = "Error updating group membership." });
             }
         }
 
