@@ -149,7 +149,15 @@ builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
 });
-builder.Services.AddRazorPages(); // <--- This line fixes the error
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("ManagerOnly", policy => policy.RequireRole("Manager"));
+});
+
+builder.Services.AddRazorPages(options =>
+{
+    options.Conventions.AuthorizeAreaFolder("Identity", "/Account/Manage", "ManagerOnly");
+}); // <--- This line fixes the error
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<UserInfoService>();
 

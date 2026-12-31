@@ -49,6 +49,15 @@ namespace SignalRMVC
                 _hubDiagnostics.RecordConnect();
 
                 var userId = GetUserId();
+
+                using (var scope = _scopeFactory.CreateScope())
+                {
+                    var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                    if (!await EnsureCallerIsActiveAsync(context, userId))
+                        return;
+                }
+
+                TrackUserConnection(userId, Context.ConnectionId);
                 _signalRHealthService.TrackConnected(Context.ConnectionId, userId);
                 _logger.LogInformation(
                     "SignalR Connected | UserId={UserId} | ConnId={ConnId} | ActiveConns={Active}",
@@ -76,6 +85,7 @@ namespace SignalRMVC
                 _hubDiagnostics.RecordDisconnect(Context.User?.Identity?.Name, exception);
 
                 _joinedGroupsByConnection.TryRemove(Context.ConnectionId, out _);
+                UntrackUserConnection(Context.ConnectionId);
 
                 if (exception != null)
                     _logger.LogWarning(exception,
@@ -200,6 +210,38 @@ namespace SignalRMVC
             return roles;
         }
 
+        private static async Task<bool> IsCallerActiveAsync(AppDbContext context, string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                return false;
+
+            var now = DateTimeOffset.UtcNow;
+            var user = await context.Users
+                .AsNoTracking()
+                .Where(u => u.Id == userId)
+                .Select(u => new { u.IsDeleted, u.LockoutEnabled, u.LockoutEnd })
+                .FirstOrDefaultAsync();
+
+            if (user == null || user.IsDeleted)
+                return false;
+
+            if (user.LockoutEnabled && user.LockoutEnd.HasValue && user.LockoutEnd > now)
+                return false;
+
+            return true;
+        }
+
+        private async Task<bool> EnsureCallerIsActiveAsync(AppDbContext context, string userId)
+        {
+            if (await IsCallerActiveAsync(context, userId))
+                return true;
+
+            _logger.LogWarning("Revoked SignalR caller blocked & aborted | UserId={UserId} | ConnId={ConnId}", userId, Context.ConnectionId);
+            await Clients.Caller.SendAsync("SessionRevoked", "Your account has been locked or deactivated.");
+            Context.Abort();
+            return false;
+        }
+
         private static Task<bool> IsUserActiveMemberOfRoomAsync(AppDbContext context, string userId, string roomName)
         {
             if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(roomName))
@@ -233,6 +275,9 @@ namespace SignalRMVC
 
                 using var scope = _scopeFactory.CreateScope();
                 var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+                if (!await EnsureCallerIsActiveAsync(context, userId))
+                    return;
 
                 if (!string.IsNullOrEmpty(chatUserId))
                 {
@@ -342,6 +387,9 @@ namespace SignalRMVC
                 using var scope = _scopeFactory.CreateScope();
                 var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
+                if (!await EnsureCallerIsActiveAsync(context, userId))
+                    return;
+
                 if (!string.IsNullOrEmpty(chatUserId))
                 {
                     var message = await context.UsersMessage.FindAsync(messageId);
@@ -405,8 +453,83 @@ namespace SignalRMVC
         // GROUP / ROOM WORKING
         // =====================================================
 
-        // Track groups joined per connection (bounded + cleaned up on disconnect)
+        // Track groups joined per connection and active connections per user (cleaned up on disconnect)
         private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> _joinedGroupsByConnection = new();
+        private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> _connectionsByUser = new();
+        private static readonly ConcurrentDictionary<string, string> _userByConnection = new();
+
+        private static void TrackUserConnection(string userId, string connectionId)
+        {
+            if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(connectionId))
+                return;
+
+            _userByConnection[connectionId] = userId;
+            var userConns = _connectionsByUser.GetOrAdd(userId, _ => new ConcurrentDictionary<string, byte>());
+            userConns[connectionId] = 0;
+        }
+
+        private static void UntrackUserConnection(string connectionId)
+        {
+            if (string.IsNullOrWhiteSpace(connectionId))
+                return;
+
+            if (_userByConnection.TryRemove(connectionId, out var userId) &&
+                _connectionsByUser.TryGetValue(userId, out var userConns))
+            {
+                userConns.TryRemove(connectionId, out _);
+                if (userConns.IsEmpty)
+                    _connectionsByUser.TryRemove(userId, out _);
+            }
+        }
+
+        public static IReadOnlyCollection<string> GetConnectionsForUser(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId) || !_connectionsByUser.TryGetValue(userId, out var userConns))
+                return Array.Empty<string>();
+
+            return userConns.Keys.ToArray();
+        }
+
+        public static IReadOnlyCollection<string> GetConnectionsInGroup(string groupName)
+        {
+            if (string.IsNullOrWhiteSpace(groupName))
+                return Array.Empty<string>();
+
+            var result = new List<string>();
+            foreach (var kvp in _joinedGroupsByConnection)
+            {
+                if (kvp.Value.ContainsKey(groupName))
+                    result.Add(kvp.Key);
+            }
+
+            return result;
+        }
+
+        public static IReadOnlyCollection<string> GetTrackedGroupsForConnection(string connectionId)
+        {
+            if (string.IsNullOrWhiteSpace(connectionId) || !_joinedGroupsByConnection.TryGetValue(connectionId, out var groups))
+                return Array.Empty<string>();
+
+            return groups.Keys.ToArray();
+        }
+
+        public static void AddConnectionToTrackedGroup(string connectionId, string groupName)
+        {
+            if (string.IsNullOrWhiteSpace(connectionId) || string.IsNullOrWhiteSpace(groupName))
+                return;
+
+            var groups = _joinedGroupsByConnection.GetOrAdd(connectionId, _ => new ConcurrentDictionary<string, byte>());
+            groups[groupName] = 0;
+        }
+
+        public static void RemoveConnectionFromTrackedGroup(string connectionId, string groupName)
+        {
+            if (string.IsNullOrWhiteSpace(connectionId) || string.IsNullOrWhiteSpace(groupName))
+                return;
+
+            if (_joinedGroupsByConnection.TryGetValue(connectionId, out var groups))
+                groups.TryRemove(groupName, out _);
+        }
 
         [Authorize]
         public async Task JoinGroup(string sender)
@@ -424,6 +547,9 @@ namespace SignalRMVC
             using var scope = _scopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
+            if (!await EnsureCallerIsActiveAsync(context, userId))
+                return;
+
             if (!await IsUserActiveMemberOfRoomAsync(context, userId, roomName))
             {
                 _logger.LogWarning("Unauthorized JoinRoom blocked | UserId={UserId} | Room={RoomName}", userId, roomName);
@@ -431,6 +557,7 @@ namespace SignalRMVC
             }
 
             await Groups.AddToGroupAsync(Context.ConnectionId, roomName);
+            AddConnectionToTrackedGroup(Context.ConnectionId, roomName);
         }
 
         public async Task LeaveRoom(string roomName)
@@ -439,6 +566,7 @@ namespace SignalRMVC
             if (string.IsNullOrWhiteSpace(roomName)) return;
 
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, roomName);
+            RemoveConnectionFromTrackedGroup(Context.ConnectionId, roomName);
         }
 
         // =====================================================
@@ -478,6 +606,9 @@ namespace SignalRMVC
 
                 using var scope = _scopeFactory.CreateScope();
                 var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+                if (!await EnsureCallerIsActiveAsync(context, userId))
+                    return;
 
                 var message = await context.ChatMessages
                     .AsNoTracking()
@@ -580,6 +711,9 @@ namespace SignalRMVC
 
                 using var scope = _scopeFactory.CreateScope();
                 var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+                if (!await EnsureCallerIsActiveAsync(context, userId))
+                    return;
 
                 if (!await IsUserActiveMemberOfRoomAsync(context, userId, roomName))
                 {
@@ -729,6 +863,9 @@ namespace SignalRMVC
             {
                 using var scope = _scopeFactory.CreateScope();
                 var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+                if (!await EnsureCallerIsActiveAsync(context, userId))
+                    return;
 
                 var receiverUser = await _userManager.FindByIdAsync(receiver);
 
@@ -1006,6 +1143,7 @@ namespace SignalRMVC
                     if (!string.IsNullOrWhiteSpace(groupName))
                     {
                         await Groups.AddToGroupAsync(Context.ConnectionId, groupName);
+                        AddConnectionToTrackedGroup(Context.ConnectionId, groupName);
                     }
                 }
             }

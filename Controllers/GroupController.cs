@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using SignalRMVC.Areas.Identity.Data;
 using SignalRMVC.CustomClasses;
@@ -13,12 +14,18 @@ namespace SignalRMVC.Controllers
     {
         private readonly AppDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IHubContext<BasicChatHub> _hubContext;
         private readonly ILogger<GroupController> _logger;
 
-        public GroupController(AppDbContext context, UserManager<ApplicationUser> userManager, ILogger<GroupController> logger)
+        public GroupController(
+            AppDbContext context,
+            UserManager<ApplicationUser> userManager,
+            IHubContext<BasicChatHub> hubContext,
+            ILogger<GroupController> logger)
         {
             _context = context;
             _userManager = userManager;
+            _hubContext = hubContext;
             _logger = logger;
         }
 
@@ -84,6 +91,9 @@ namespace SignalRMVC.Controllers
 
                     chatRoom.Name = newName;
                     await _context.SaveChangesAsync();
+
+                    // Live-migrate connected SignalR clients from oldName -> newName
+                    await MigrateLiveGroupRenameAsync(model.Id, oldName, newName);
                 }
 
                 return Json(new { success = true, message = "Changes saved successfully." });
@@ -178,6 +188,12 @@ namespace SignalRMVC.Controllers
                 await _context.UserPinnedChats
                     .Where(p => p.IsRoom && p.TargetId == roomIdText)
                     .ExecuteDeleteAsync();
+
+                // Notify & unsubscribe live SignalR connections in this deleted group
+                if (!string.IsNullOrWhiteSpace(roomName))
+                {
+                    await RevokeLiveGroupAsync(roomName);
+                }
 
                 return Json(new { success = true, message = "Chat room deleted successfully." });
             }
@@ -282,6 +298,8 @@ namespace SignalRMVC.Controllers
             if (!result.Succeeded)
                 return Json(new { success = false, message = "Could not lock user." });
 
+            await RevokeLiveUserSessionAsync(userId, "Your account has been locked by an administrator.");
+
             return Json(new { success = true, message = "User locked" });
         }
 
@@ -334,6 +352,8 @@ namespace SignalRMVC.Controllers
                 .Where(p => p.UserId == id || (!p.IsRoom && p.TargetId == id))
                 .ExecuteDeleteAsync();
 
+            await RevokeLiveUserSessionAsync(id, "Your account has been deactivated.");
+
             return Json(new { success = true, message = "User deleted" });
         }
 
@@ -383,10 +403,8 @@ namespace SignalRMVC.Controllers
             {
                 FullName = model.UserName,
                 UserName = model.NormalizedUserName,
-                NormalizedUserName = model.Email,
                 Email = model.Email,
                 EmailConfirmed = true,
-                NormalizedEmail = model.Email,
                 PhoneNumber = model.PhoneNumber?.Trim() ?? "",
                 TwoFactorEnabled = false,
                 LockoutEnabled = true,
@@ -434,7 +452,7 @@ namespace SignalRMVC.Controllers
         [HttpGet]
         public async Task<IActionResult> EditUser(string id)
         {
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id);
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id && !u.IsDeleted);
             if (user == null) return NotFound();
 
             var userRole = await _context.UserRoles.FirstOrDefaultAsync(x => x.UserId == user.Id);
@@ -464,7 +482,7 @@ namespace SignalRMVC.Controllers
                 return View(model);
             }
 
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == model.Id);
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == model.Id && !u.IsDeleted);
             if (user == null) return NotFound();
 
             user.FullName = model.UserName;
@@ -486,23 +504,52 @@ namespace SignalRMVC.Controllers
                 }
             }
 
-            // Update role mapping
-            var oldRole = await _context.UserRoles.FirstOrDefaultAsync(x => x.UserId == user.Id);
+            // Update role via UserManager and rotate SecurityStamp when role changes
+            var currentRoles = await _userManager.GetRolesAsync(user);
+            var targetRole = !string.IsNullOrWhiteSpace(model.RoleId)
+                ? await _context.Roles.AsNoTracking().FirstOrDefaultAsync(x => x.Id == model.RoleId)
+                : null;
+            var targetRoleName = targetRole?.Name;
 
-            if (oldRole != null && oldRole.RoleId != model.RoleId)
+            var roleChanged = targetRoleName == null
+                ? currentRoles.Count > 0
+                : currentRoles.Count != 1 || !currentRoles.Contains(targetRoleName, StringComparer.OrdinalIgnoreCase);
+
+            if (roleChanged)
             {
-                _context.UserRoles.Remove(oldRole);
+                if (currentRoles.Count > 0)
+                {
+                    var removeResult = await _userManager.RemoveFromRolesAsync(user, currentRoles);
+                    if (!removeResult.Succeeded)
+                    {
+                        foreach (var error in removeResult.Errors)
+                            ModelState.AddModelError("", error.Description);
+
+                        model.UserRoles = await GetUserRoles();
+                        return View(model);
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(targetRoleName))
+                {
+                    var addResult = await _userManager.AddToRoleAsync(user, targetRoleName);
+                    if (!addResult.Succeeded)
+                    {
+                        foreach (var error in addResult.Errors)
+                            ModelState.AddModelError("", error.Description);
+
+                        model.UserRoles = await GetUserRoles();
+                        return View(model);
+                    }
+                }
+
+                await _userManager.UpdateSecurityStampAsync(user);
+            }
+            else
+            {
+                await _userManager.UpdateAsync(user);
             }
 
-            var roleEntity = await _context.Roles.FirstOrDefaultAsync(x => x.Id == model.RoleId);
-            if (roleEntity != null)
-            {
-                var alreadyHasRole = await _userManager.IsInRoleAsync(user, roleEntity.Name);
-                if (!alreadyHasRole)
-                    await _userManager.AddToRoleAsync(user, roleEntity.Name);
-            }
-
-            await _context.SaveChangesAsync();
             return RedirectToAction("UserList");
         }
 
@@ -545,6 +592,7 @@ namespace SignalRMVC.Controllers
 
                 var userList = await _context.Users
                     .AsNoTracking()
+                    .Where(u => !u.IsDeleted)
                     .Select(u => new UserViewModel
                     {
                         Id = u.Id,
@@ -588,6 +636,8 @@ namespace SignalRMVC.Controllers
 
                     await _context.SaveChangesAsync();
 
+                    await SyncUserAddedToGroupAsync(userId, GroupId);
+
                     return Ok(new { success = true, message = "User added in group successfully!" });
                 }
 
@@ -603,6 +653,8 @@ namespace SignalRMVC.Controllers
 
                 _context.GroupUserMapping.Add(groupUserMapping);
                 await _context.SaveChangesAsync();
+
+                await SyncUserAddedToGroupAsync(userId, GroupId);
 
                 return Ok(new { success = true, message = "User added in group successfully!" });
             }
@@ -640,6 +692,8 @@ namespace SignalRMVC.Controllers
                         .Where(p => p.UserId == userId && p.IsRoom && p.TargetId == groupIdText)
                         .ExecuteDeleteAsync();
 
+                    await SyncUserRemovedFromGroupAsync(userId, GroupId);
+
                     return Ok(new { success = true, message = "User removed from group successfully!" });
                 }
 
@@ -653,6 +707,135 @@ namespace SignalRMVC.Controllers
         }
 
         #endregion
+
+        private async Task RevokeLiveUserSessionAsync(string userId, string reason)
+        {
+            try
+            {
+                var connIds = BasicChatHub.GetConnectionsForUser(userId);
+                foreach (var connId in connIds)
+                {
+                    var groups = BasicChatHub.GetTrackedGroupsForConnection(connId);
+                    foreach (var group in groups)
+                    {
+                        await _hubContext.Groups.RemoveFromGroupAsync(connId, group);
+                        BasicChatHub.RemoveConnectionFromTrackedGroup(connId, group);
+                    }
+                }
+
+                await _hubContext.Clients.User(userId).SendAsync("SessionRevoked", reason);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Live SignalR revocation notification failed | UserId={UserId}", userId);
+            }
+        }
+
+        private async Task SyncUserAddedToGroupAsync(string userId, int groupId)
+        {
+            try
+            {
+                var roomName = await _context.ChatRoom
+                    .AsNoTracking()
+                    .Where(r => r.Id == groupId && !r.isDelete)
+                    .Select(r => r.Name)
+                    .FirstOrDefaultAsync();
+
+                if (string.IsNullOrWhiteSpace(roomName))
+                    return;
+
+                foreach (var connId in BasicChatHub.GetConnectionsForUser(userId))
+                {
+                    await _hubContext.Groups.AddToGroupAsync(connId, roomName);
+                    BasicChatHub.AddConnectionToTrackedGroup(connId, roomName);
+                }
+
+                await _hubContext.Clients.User(userId).SendAsync("RoomListUpdated");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Live SignalR group add sync failed | UserId={UserId} | GroupId={GroupId}", userId, groupId);
+            }
+        }
+
+        private async Task SyncUserRemovedFromGroupAsync(string userId, int groupId)
+        {
+            try
+            {
+                var roomName = await _context.ChatRoom
+                    .AsNoTracking()
+                    .Where(r => r.Id == groupId)
+                    .Select(r => r.Name)
+                    .FirstOrDefaultAsync();
+
+                if (!string.IsNullOrWhiteSpace(roomName))
+                {
+                    foreach (var connId in BasicChatHub.GetConnectionsForUser(userId))
+                    {
+                        await _hubContext.Groups.RemoveFromGroupAsync(connId, roomName);
+                        BasicChatHub.RemoveConnectionFromTrackedGroup(connId, roomName);
+                    }
+
+                    await _hubContext.Clients.User(userId).SendAsync("RemovedFromRoom", roomName);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Live SignalR group remove sync failed | UserId={UserId} | GroupId={GroupId}", userId, groupId);
+            }
+        }
+
+        private async Task MigrateLiveGroupRenameAsync(int groupId, string oldName, string newName)
+        {
+            try
+            {
+                var connIds = new HashSet<string>(BasicChatHub.GetConnectionsInGroup(oldName), StringComparer.Ordinal);
+                var memberUserIds = await _context.GroupUserMapping
+                    .AsNoTracking()
+                    .Where(g => g.GroupId == groupId && g.Active)
+                    .Select(g => g.UserId)
+                    .ToListAsync();
+
+                foreach (var memberId in memberUserIds)
+                {
+                    foreach (var connId in BasicChatHub.GetConnectionsForUser(memberId))
+                        connIds.Add(connId);
+                }
+
+                foreach (var connId in connIds)
+                {
+                    await _hubContext.Groups.RemoveFromGroupAsync(connId, oldName);
+                    BasicChatHub.RemoveConnectionFromTrackedGroup(connId, oldName);
+                    await _hubContext.Groups.AddToGroupAsync(connId, newName);
+                    BasicChatHub.AddConnectionToTrackedGroup(connId, newName);
+                }
+
+                await _hubContext.Clients.Group(newName).SendAsync("RoomRenamed", oldName, newName);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Live SignalR group rename sync failed | OldName={OldName} | NewName={NewName}", oldName, newName);
+            }
+        }
+
+        private async Task RevokeLiveGroupAsync(string roomName)
+        {
+            try
+            {
+                await _hubContext.Clients.Group(roomName).SendAsync("RoomDeleted", roomName);
+
+                var connIds = BasicChatHub.GetConnectionsInGroup(roomName);
+                foreach (var connId in connIds)
+                {
+                    await _hubContext.Groups.RemoveFromGroupAsync(connId, roomName);
+                    BasicChatHub.RemoveConnectionFromTrackedGroup(connId, roomName);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Live SignalR group delete sync failed | Room={RoomName}", roomName);
+            }
+        }
 
         private string GetUserId()
         {

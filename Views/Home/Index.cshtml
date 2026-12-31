@@ -1810,7 +1810,10 @@
         }
     });
 
+    let sessionRevoked = false;
+
     connectionChat.onclose((error) => {
+        if (sessionRevoked) return;
         console.error("SignalR Connection closed:", error);
         showConnectionBanner("Connection lost. Reconnecting...", "danger");
         retryConnect(1);
@@ -1818,9 +1821,11 @@
 
     // ✅ Exponential backoff reconnect after onclose
     function retryConnect(attempt) {
+        if (sessionRevoked) return;
         var delay = Math.min(2000 * Math.pow(2, attempt - 1), 60000);
         console.log("[SignalR] Retry attempt " + attempt + " in " + delay + "ms");
         setTimeout(async () => {
+            if (sessionRevoked) return;
             try {
                 await connectionChat.start();
                 console.log("SignalR restarted after close");
@@ -1891,6 +1896,74 @@
         setTimeout(() => {
             window.location.href = "/Home/Index";
         }, 3000);
+    });
+
+    // 🔹 Account locked / deactivated — stop reconnecting and return to Login
+    connectionChat.on("SessionRevoked", (reason) => {
+        sessionRevoked = true;
+        showConnectionBanner(reason || "Your account has been locked or deactivated.", "danger");
+        connectionChat.stop().catch(() => { });
+        setTimeout(() => {
+            window.location.href = "/Identity/Account/Login";
+        }, 1200);
+    });
+
+    // 🔹 Live room membership sync
+    connectionChat.on("RoomListUpdated", () => {
+        loadRooms().then(() => {
+            if (currentRoom) {
+                const isGrp = (getIsGroup() === "true" || getIsGroup() === true);
+                $("#groupList .group-item").filter(function () {
+                    return $(this).data("room") === currentRoom && ($(this).data("isroom") === true || $(this).data("isroom") === "true") === isGrp;
+                }).addClass("active");
+            }
+        });
+    });
+
+    function clearRevokedRoomView(roomName, message) {
+        const isGrp = (getIsGroup() === "true" || getIsGroup() === true);
+        if (isGrp && currentRoom === roomName) {
+            currentRoom = null;
+            $("#hiddenRoomName").val("");
+            $("#hiddenRoomid").val("");
+            $("#isGroup").val("");
+            $("#roomName").text("");
+            $("#messagesList").empty();
+            $(".chatsection").hide();
+            $(".arylogo").show();
+            clearReplyTarget();
+            setTabTitle("");
+            if (message && typeof toastr !== "undefined") {
+                toastr.warning(message);
+            }
+        }
+        loadRooms();
+    }
+
+    connectionChat.on("RemovedFromRoom", (roomName) => {
+        clearRevokedRoomView(roomName, "You were removed from this group.");
+    });
+
+    connectionChat.on("RoomDeleted", (roomName) => {
+        clearRevokedRoomView(roomName, "This group has been deleted.");
+    });
+
+    connectionChat.on("RoomRenamed", (oldName, newName) => {
+        const isGrp = (getIsGroup() === "true" || getIsGroup() === true);
+        if (isGrp && currentRoom === oldName) {
+            currentRoom = newName;
+            $("#hiddenRoomName").val(newName);
+            $("#roomName").text(" - " + newName);
+            setTabTitle(newName);
+        }
+        loadRooms().then(() => {
+            if (currentRoom) {
+                const activeGrp = (getIsGroup() === "true" || getIsGroup() === true);
+                $("#groupList .group-item").filter(function () {
+                    return $(this).data("room") === currentRoom && ($(this).data("isroom") === true || $(this).data("isroom") === "true") === activeGrp;
+                }).addClass("active");
+            }
+        });
     });
 
     // ==========================
