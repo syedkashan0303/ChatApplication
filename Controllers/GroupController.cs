@@ -173,6 +173,12 @@ namespace SignalRMVC.Controllers
                 chatRoom.isDelete = true;
                 await _context.SaveChangesAsync();
 
+                // Remove pins referencing this deleted room for all users
+                var roomIdText = id.ToString();
+                await _context.UserPinnedChats
+                    .Where(p => p.IsRoom && p.TargetId == roomIdText)
+                    .ExecuteDeleteAsync();
+
                 return Json(new { success = true, message = "Chat room deleted successfully." });
             }
             catch (Exception ex)
@@ -322,6 +328,11 @@ namespace SignalRMVC.Controllers
             var result = await _userManager.UpdateSecurityStampAsync(user);
             if (!result.Succeeded)
                 return Json(new { success = false, message = "Could not delete user." });
+
+            // Remove all pins owned by this user or targeting this user
+            await _context.UserPinnedChats
+                .Where(p => p.UserId == id || (!p.IsRoom && p.TargetId == id))
+                .ExecuteDeleteAsync();
 
             return Json(new { success = true, message = "User deleted" });
         }
@@ -622,6 +633,12 @@ namespace SignalRMVC.Controllers
                     userGroupMapping.RemovedBy = currentUserId;
 
                     await _context.SaveChangesAsync();
+
+                    // Remove this user's pin for the unassigned room
+                    var groupIdText = GroupId.ToString();
+                    await _context.UserPinnedChats
+                        .Where(p => p.UserId == userId && p.IsRoom && p.TargetId == groupIdText)
+                        .ExecuteDeleteAsync();
 
                     return Ok(new { success = true, message = "User removed from group successfully!" });
                 }

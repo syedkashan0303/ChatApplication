@@ -347,7 +347,41 @@ namespace SignalRMVC.Controllers
                     return BadRequest(new { success = false, message = "Chat not found." });
             }
 
-            var pinCount = await _db.UserPinnedChats.CountAsync(p => p.UserId == userId);
+            // Self-heal stale pins (deleted rooms, unassigned rooms, or deleted users) so they don't block the pin limit
+            var userPins = await _db.UserPinnedChats
+                .Where(p => p.UserId == userId)
+                .ToListAsync();
+
+            var stalePins = new List<UserPinnedChat>();
+            foreach (var pin in userPins)
+            {
+                if (pin.IsRoom)
+                {
+                    if (!int.TryParse(pin.TargetId, out var pinnedRoomId) ||
+                        !await _db.GroupUserMapping.AsNoTracking().AnyAsync(g =>
+                            g.UserId == userId && g.GroupId == pinnedRoomId && g.Active &&
+                            _db.ChatRoom.Any(r => r.Id == pinnedRoomId && !r.isDelete)))
+                    {
+                        stalePins.Add(pin);
+                    }
+                }
+                else
+                {
+                    if (pin.TargetId == userId ||
+                        !await _db.Users.AsNoTracking().AnyAsync(u => u.Id == pin.TargetId && !u.IsDeleted))
+                    {
+                        stalePins.Add(pin);
+                    }
+                }
+            }
+
+            if (stalePins.Count > 0)
+            {
+                _db.UserPinnedChats.RemoveRange(stalePins);
+                await _db.SaveChangesAsync();
+            }
+
+            var pinCount = userPins.Count - stalePins.Count;
             if (pinCount >= MaxPinnedChats)
                 return Ok(new { success = false, message = $"You can pin up to {MaxPinnedChats} chats. Unpin one first." });
 
