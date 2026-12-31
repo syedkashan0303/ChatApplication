@@ -249,14 +249,22 @@ namespace SignalRMVC.Controllers
         [AdminOnly]
         public async Task<IActionResult> LockUser(string userId)
         {
+            if (string.IsNullOrWhiteSpace(userId))
+                return Json(new { success = false, message = "User ID is required." });
+
+            if (userId == GetUserId())
+                return Json(new { success = false, message = "You cannot lock your own account." });
+
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null)
                 return Json(new { success = false, message = "User not found." });
 
             user.LockoutEnabled = true;
-            user.LockoutEnd = DateTimeOffset.Now.AddYears(10);
+            user.LockoutEnd = DateTimeOffset.UtcNow.AddYears(100);
 
-            await _context.SaveChangesAsync();
+            var result = await _userManager.UpdateSecurityStampAsync(user);
+            if (!result.Succeeded)
+                return Json(new { success = false, message = "Could not lock user." });
 
             return Json(new { success = true, message = "User locked" });
         }
@@ -265,14 +273,20 @@ namespace SignalRMVC.Controllers
         [AdminOnly]
         public async Task<IActionResult> UnlockUser(string userId)
         {
+            if (string.IsNullOrWhiteSpace(userId))
+                return Json(new { success = false, message = "User ID is required." });
+
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null)
                 return Json(new { success = false, message = "User not found." });
 
-            user.LockoutEnabled = false;
+            user.LockoutEnabled = true;
             user.LockoutEnd = null;
+            user.AccessFailedCount = 0;
 
-            await _context.SaveChangesAsync();
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+                return Json(new { success = false, message = "Could not unlock user." });
 
             return Json(new { success = true, message = "User unlocked" });
         }
@@ -281,14 +295,23 @@ namespace SignalRMVC.Controllers
         [AdminOnly]
         public async Task<IActionResult> DeleteUser(string id)
         {
+            if (string.IsNullOrWhiteSpace(id))
+                return Json(new { success = false, message = "User ID is required." });
+
+            if (id == GetUserId())
+                return Json(new { success = false, message = "You cannot delete your own account." });
+
             var user = await _userManager.FindByIdAsync(id);
             if (user == null)
                 return Json(new { success = false, message = "User not found." });
 
             user.IsDeleted = true;
-            _context.Update(user);
+            user.LockoutEnabled = true;
+            user.LockoutEnd = DateTimeOffset.UtcNow.AddYears(100);
 
-            await _context.SaveChangesAsync();
+            var result = await _userManager.UpdateSecurityStampAsync(user);
+            if (!result.Succeeded)
+                return Json(new { success = false, message = "Could not delete user." });
 
             return Json(new { success = true, message = "User deleted" });
         }

@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics;
@@ -50,7 +51,52 @@ builder.Services.Configure<IdentityOptions>(options =>
 
     options.Lockout.AllowedForNewUsers = true;
     options.Lockout.MaxFailedAccessAttempts = 5;
-    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromDays(36500);
+});
+
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.FromMinutes(1);
+});
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.Headers["Retry-After"] = "60";
+        context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        await context.HttpContext.Response.WriteAsync(
+            "Too many attempts. Please wait 1 minute and try again.", token);
+    };
+
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+    {
+        if (HttpMethods.IsPost(httpContext.Request.Method))
+        {
+            var path = (httpContext.Request.Path.Value ?? string.Empty).TrimEnd('/');
+            if (string.Equals(path, "/Identity/Account/Login", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(path, "/Identity/Account/ForgotPassword", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(path, "/Identity/Account/ResetPassword", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(path, "/Identity/Account/Register", StringComparison.OrdinalIgnoreCase))
+            {
+                var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                var partitionKey = $"{clientIp}:{path.ToLowerInvariant()}";
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey,
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 10,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    });
+            }
+        }
+
+        return RateLimitPartition.GetNoLimiter("none");
+    });
 });
 
 builder.Services.AddAntiforgery(options =>
@@ -224,6 +270,7 @@ app.UseSerilogRequestLogging(options =>
 //app.UseMiddleware<ResponseTimeMiddleware>();
 
 app.UseRouting();
+app.UseRateLimiter();
 
 app.UseAuthentication(); // ✅ Important for Identity
 // After authentication so long-running requests show the real user name (not "anonymous")

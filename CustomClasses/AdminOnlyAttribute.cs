@@ -9,7 +9,7 @@ namespace SignalRMVC.CustomClasses
         {
             var user = context.HttpContext.User;
 
-            if (!user.Identity.IsAuthenticated || !user.IsInRole("Manager"))
+            if (user.Identity?.IsAuthenticated != true || !user.IsInRole("Manager"))
             {
                 // Optional: redirect to access denied page or return 403
                 context.Result = new ForbidResult(); // or RedirectToAction("AccessDenied", "Account");

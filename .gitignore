@@ -98,3 +98,5 @@
 /bin/Release/net8.0/SignalRMVC.staticwebassets.endpoints.json
 /obj/Release/net8.0
 /bin/Release/net8.0
+/.agent
+/AGENTS.md

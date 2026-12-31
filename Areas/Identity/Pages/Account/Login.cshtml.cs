@@ -114,38 +114,35 @@ namespace SignalRMVC.Areas.Identity.Pages.Account
 
             if (ModelState.IsValid)
             {
-                // Enable password failures to trigger account lockout
+                var clientIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                var existingUser = await _userManager.FindByNameAsync(Input.Email);
+                if (existingUser != null)
+                {
+                    if (existingUser.IsDeleted)
+                    {
+                        _logger.LogWarning("Blocked login for deleted user {UserName} from {Ip}", existingUser.UserName, clientIp);
+                        ModelState.AddModelError(string.Empty, "User account is deleted.");
+                        return Page();
+                    }
+
+                    // Enforce lockout as the default app policy for all active users (including legacy rows)
+                    if (!existingUser.LockoutEnabled)
+                    {
+                        await _userManager.SetLockoutEnabledAsync(existingUser, true);
+                    }
+                }
+
+                // Enable password failures to trigger permanent account lockout (Manager unlocks)
                 var result = await _signInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: true);
                 if (result.Succeeded)
                 {
                     var userId = GetUserId();
-                    var userById = _userManager.Users.Where(x => x.Id == userId && x.IsDeleted).ToList();
-                    if (userById != null && userById.Any())
-                    {
-                        await _signInManager.SignOutAsync();
-                        TempData["LoginError"] = "User account is deleted."; // Key renamed for clarity
-                        return RedirectToPage(); // Critical: Forces a GET request
-                    }
-                    else
-                    {
-                        //var userName = _userManager.Users.FirstOrDefault(x => x.Id == userId);
+                    _logger.LogInformation("User logged in.");
 
-                        ////var existingClaims = User.Claims.ToList();
-                        //var existingClaims = await _userManager.GetClaimsAsync(userName);
-                        //var existingClaim = existingClaims.Where(c => c.Type == "LoginName");
-                        //if (existingClaim != null)
-                        //{
-                        //    var abc = _userManager.RemoveClaimsAsync(userName, existingClaim).Result;
-                        //}
-                        //_userManager.AddClaimAsync(userName, new Claim("LoginName", userName.FullName));
+                    // Log user login to UserLoginLogs table
+                    await LogUserLoginAsync(userId);
 
-                        _logger.LogInformation("User logged in.");
-
-                        // Log user login to UserLoginLogs table
-                        await LogUserLoginAsync(userId);
-
-                        return LocalRedirect(returnUrl);
-                    }
+                    return LocalRedirect(returnUrl);
                 }
                 if (result.RequiresTwoFactor)
                 {
@@ -153,11 +150,12 @@ namespace SignalRMVC.Areas.Identity.Pages.Account
                 }
                 if (result.IsLockedOut)
                 {
-                    _logger.LogWarning("User account locked out.");
+                    _logger.LogWarning("User account locked out | User={UserName} | Ip={Ip}", Input.Email, clientIp);
                     return RedirectToPage("./Lockout");
                 }
                 else
                 {
+                    _logger.LogWarning("Invalid login attempt | User={UserName} | Ip={Ip}", Input.Email, clientIp);
                     ModelState.AddModelError(string.Empty, "Invalid login attempt.");
                     return Page();
                 }

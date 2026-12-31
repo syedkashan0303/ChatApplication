@@ -3,7 +3,7 @@
 @{
 	ViewData["Title"] = "User Management";
 	var users = Model?.ToList() ?? new List<UserViewModel>();
-	var lockedCount = users.Count(u => u.LockoutEnd.HasValue && u.LockoutEnd > DateTimeOffset.Now);
+	var lockedCount = users.Count(u => u.LockoutEnabled && u.LockoutEnd.HasValue && u.LockoutEnd > DateTimeOffset.UtcNow);
 	var activeCount = users.Count - lockedCount;
 }
 
@@ -64,7 +64,7 @@
 		<tbody>
 			@foreach (var user in users)
 			{
-				var isLocked = user.LockoutEnd.HasValue && user.LockoutEnd > DateTimeOffset.Now;
+				var isLocked = user.LockoutEnabled && user.LockoutEnd.HasValue && user.LockoutEnd > DateTimeOffset.UtcNow;
 				var initial = string.IsNullOrWhiteSpace(user.UserName) ? "U" : user.UserName.Trim().Substring(0, 1).ToUpper();
 				<tr id="user-@user.Id">
 					<td data-order="@user.UserName">
